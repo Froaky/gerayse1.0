@@ -105,6 +105,13 @@ class BuscadorTests(TestCase):
         self.assertEqual(resultados[0].entrada.ancla, "p-horas-del-mes-y-horas-extra")
         self.assertEqual(resultados[0].entrada.url, "/docs/asistencia-administracion/#p-horas-del-mes-y-horas-extra")
 
+    def test_las_guias_de_caja_y_de_tesoreria_estan_en_el_buscador(self):
+        self.assertIn("caja-cajeros", {r.entrada.guia.slug for r in buscar("cerrar la caja")})
+        self.assertIn("tesoreria-administracion", {r.entrada.guia.slug for r in buscar("caja fuerte")})
+        anclas = {(p.guia.slug, p.ancla) for p in preguntas()}
+        self.assertIn(("caja-cajeros", "p-como-cargo-un-retiro-de-efectivo"), anclas)
+        self.assertIn(("tesoreria-administracion", "p-donde-importo-el-extracto-del-banco"), anclas)
+
     def test_sin_acentos_y_en_singular_encuentra_igual(self):
         con = {(r.entrada.guia.slug, r.entrada.ancla) for r in buscar("días sin horario")}
         sin = {(r.entrada.guia.slug, r.entrada.ancla) for r in buscar("DIA SIN HORARIOS")}

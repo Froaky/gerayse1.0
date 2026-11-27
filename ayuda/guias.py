@@ -50,16 +50,18 @@ MODULOS = [
     Modulo(
         "caja",
         "Caja de los locales",
-        "Cada cajero abre su caja, carga ventas, gastos y deudas del turno y la cierra contando el "
-        "efectivo. Administración valida cada cierre, ve las diferencias y sigue las cajas de todos "
-        "los locales en el momento, con alertas por rubro.",
+        "Cada cajero abre su caja, carga las ventas por medio de cobro, los gastos y las facturas "
+        "a pagar del turno, y la cierra contando el efectivo. Administración valida cada cierre "
+        "(o lo devuelve con el motivo), ve las diferencias y sigue las cajas de todos los locales "
+        "en el momento, con alertas por rubro.",
     ),
     Modulo(
         "tesoreria",
         "Tesorería",
-        "Proveedores, deudas y pagos (transferencia, cheque, e-cheq o efectivo), cuentas bancarias "
-        "con sus movimientos y conciliación, acreditaciones de tarjeta, caja central, "
-        "disponibilidades y el cierre del mes, con reportes y la situación económica por período.",
+        "Proveedores, deudas y pagos (transferencia, cheque, e-cheq o efectivo, de a una factura "
+        "o varias juntas), cuentas bancarias con sus movimientos, caja fuerte por empresa, "
+        "ventas con tarjeta contra lo acreditado, disponibilidades y cierre del mes, y reportes "
+        "en PDF con la situación económica y financiera por período.",
     ),
     Modulo(
         "asistencia",
@@ -71,6 +73,22 @@ MODULOS = [
 ]
 
 GUIAS = [
+    Guia(
+        "caja-cajeros",
+        "Caja: guía para cajeros",
+        "caja",
+        "Cajeros",
+        "Abrir la caja, cargar ventas, egresos y facturas a pagar, traspasos, cierre contando el efectivo y validación.",
+        "27 de noviembre de 2026",
+    ),
+    Guia(
+        "tesoreria-administracion",
+        "Tesorería: guía para la administración",
+        "tesoreria",
+        "Administración",
+        "Validar las cajas, deudas y pagos a proveedores, bancos, caja fuerte, tarjetas, cierre del mes y reportes.",
+        "27 de noviembre de 2026",
+    ),
     Guia(
         "asistencia-administracion",
         "Asistencia: guía para la administración",

@@ -1,0 +1,589 @@
+{% extends "ayuda/base.html" %}
+{% load ayuda_tags %}
+{% block titulo %}{{ guia.titulo }}{% endblock %}
+{% block descripcion %}{{ guia.resumen }}{% endblock %}
+{% block cuerpo %}
+<header class="masthead">
+  <div class="masthead__in">
+    <div class="marca-linea"><span class="marca marca--m">G</span><b>Gerayse</b><span>Administración, tesorería y control de gestión</span></div>
+    <p class="eyebrow">Guía de uso · Tesorería · Administración</p>
+    <h1>Tesorería</h1>
+    <p class="bajada">Del efectivo que entregan los locales a la última factura pagada: cómo validar las cajas, cargar deudas, pagarlas, llevar el banco y la caja fuerte, cerrar el mes y bajar los reportes.</p>
+    <div class="pastillas">
+      <span class="pastilla pastilla--viva">Sistema activo</span>
+      <span class="pastilla">Para: administración</span>
+      <span class="pastilla">Actualizado: {{ guia.actualizada }}</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="lateral">
+    <details class="indice" open>
+      <summary>Contenido</summary>
+      <nav aria-label="Contenido del manual">
+        <ol>
+          <li><a href="#recorrido">El recorrido de la plata</a></li>
+          <li><a href="#permisos">Permisos, empresas y menú</a></li>
+          <li><a href="#inicio">El Inicio</a></li>
+          <li><a href="#cajas">Las cajas de los locales</a></li>
+          <li><a href="#proveedores">Proveedores y categorías</a></li>
+          <li><a href="#deudas">Deudas y facturas</a></li>
+          <li><a href="#pagos">Pagar</a></li>
+          <li><a href="#bancos">Bancos</a></li>
+          <li><a href="#caja-fuerte">Caja fuerte</a></li>
+          <li><a href="#tarjetas">Tarjetas y conciliación</a></li>
+          <li><a href="#cierre-mes">Disponibilidades y cierre del mes</a></li>
+          <li><a href="#reportes">Reportes</a></li>
+          <li><a href="#faq">Preguntas frecuentes</a></li>
+          <li><a href="#ejemplo">Un día de tesorería</a></li>
+          <li><a href="#problemas">Si algo falla</a></li>
+          <li><a href="#responsabilidades">Quién hace qué</a></li>
+        </ol>
+      </nav>
+    </details>
+  </aside>
+
+  <main>
+    <div class="resumen">
+      <strong>En una línea:</strong> los locales cierran sus cajas y vos validás el efectivo, que entra a la caja fuerte. Las facturas se cargan como deudas y se pagan por banco o en efectivo. Cada peso que sale lleva rubro, local y mes, y con eso el sistema arma solo la situación financiera, la económica y los reportes.
+    </div>
+
+    <section id="recorrido">
+      <h2><span class="n">1</span>El recorrido de la plata</h2>
+      <div class="ruta">
+        <span class="rotulo">Efectivo</span>
+        <span class="pill">Caja del local</span><span class="sep"></span>
+        <span class="pill">Validación</span><span class="sep"></span>
+        <span class="pill pill--on">Caja fuerte</span><span class="sep"></span>
+        <span class="pill">Pagos, depósitos y gastos</span>
+      </div>
+      <div class="ruta">
+        <span class="rotulo">Facturas</span>
+        <span class="pill">Deuda cargada</span><span class="sep"></span>
+        <span class="pill pill--on">Pago</span><span class="sep"></span>
+        <span class="pill">Sale del banco o de la caja fuerte</span>
+      </div>
+      <p>Tres ideas ordenan todo lo demás:</p>
+      <ul>
+        <li><b>Hay dos lecturas distintas.</b> La <b>financiera</b> mira la plata que se movió de verdad (cajas, caja fuerte, banco). La <b>económica</b> mira lo que se vendió y lo que costó en cada mes, esté pagado o no.</li>
+        <li><b>Una factura se cuenta una sola vez.</b> Cuenta como gasto cuando se carga la deuda. Pagarla después no suma otro gasto: solo baja la deuda y mueve la plata.</li>
+        <li><b>Nada se borra.</b> Lo que se elimina o se anula queda guardado con quién lo hizo, cuándo y por qué.</li>
+      </ul>
+    </section>
+
+    <section id="permisos">
+      <h2><span class="n">2</span>Permisos, empresas y menú</h2>
+      <p>Los usuarios y sus permisos los configura sistemas. Esto es lo que hay, para que sepas qué pedir.</p>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Permiso</th><th>Qué deja hacer</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Tesorería</td><td>Con <b>lectura</b> ves todas las pantallas y bajás los reportes. Con <b>escritura</b> cargás, editás, pagás y anulás deudas, pagos y movimientos.</td></tr>
+            <tr><td class="k">Anular movimientos de caja fuerte</td><td>Va aparte de Tesorería: cargar un movimiento y sacarlo de la caja fuerte no son la misma responsabilidad.</td></tr>
+            <tr><td class="k">Validación de efectivo</td><td>Validar o rechazar el efectivo de las cajas cerradas. Te muestra <b>Validaciones</b> en el menú de Caja.</td></tr>
+            <tr><td class="k">Revertir validación de efectivo</td><td>Deshacer una validación ya hecha. También va aparte.</td></tr>
+            <tr><td class="k">Corrección de cajas cerradas</td><td>Editar o eliminar una caja, corregir sus movimientos y corregir el efectivo declarado al cierre.</td></tr>
+            <tr><td class="k">Eliminar movimientos de caja</td><td>Eliminar un movimiento o un gasto como deuda, en cajas abiertas o cerradas.</td></tr>
+            <tr><td class="k">Configuración</td><td>Ver las cajas de todos los cajeros, y manejar rubros, límites, sucursales, turnos y medios de ingreso.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Las empresas que estás mirando</h3>
+      <p>Si tu usuario tiene más de una empresa, arriba a la derecha hay un desplegable con un tilde por empresa y el botón <b>Aplicar selección</b>. Todo lo que ves (deudas, pagos, bancos, cajas, reportes) es de las empresas tildadas. Las empresas no se mezclan: cada una tiene sus cuentas, su caja fuerte y su cierre de mes.</p>
+      <div class="nota nota--aviso"><span class="nota__titulo">Ojo</span><p>Si una lista aparece vacía y no debería, mirá el desplegable: sin ninguna empresa tildada no se muestra nada, y arriba dice «Seleccioná una o más empresas para ver los datos correspondientes».</p></div>
+      <h3>El menú de Tesorería</h3>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>En el menú</th><th>Qué hay</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Inicio</td><td>El tablero con los saldos, la deuda y el resultado del período.</td></tr>
+            <tr><td class="k">Deudas</td><td>Las cuentas por pagar: facturas cargadas, pagadas o no.</td></tr>
+            <tr><td class="k">Pagos</td><td>Los pagos registrados y los botones para pagar.</td></tr>
+            <tr><td class="k">Bancos</td><td>Los movimientos de las cuentas bancarias.</td></tr>
+            <tr><td class="k">Reportes</td><td>Reportes PDF, Disponibilidades, Conciliación, Lotes POS, Efectivo central y Egresos en efectivo.</td></tr>
+            <tr><td class="k">Config</td><td>Proveedores, Categorías y Cuentas bancarias.</td></tr>
+            <tr><td class="k">Caja</td><td>Vuelve a las cajas de los locales.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="inicio">
+      <h2><span class="n">3</span>El Inicio</h2>
+      <p><b>Inicio</b> abre el «Dashboard financiero». Arriba elegís qué mirar: <span class="boton boton--borde">Consolidado</span> o un local (hay un botón por local, con su código), y el período con <b>Fecha desde</b>, <b>Fecha hasta</b> y <span class="boton">Aplicar periodo</span>. Al entrar muestra del día 1 del mes a hoy.</p>
+      {% captura "tesoreria-tablero" "El Inicio de Tesorería, con los saldos, la deuda y los vencimientos." %}
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Tarjeta</th><th>Qué es</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Caja fuerte general</td><td>El efectivo que hay en la caja fuerte a la fecha de corte.</td></tr>
+            <tr><td class="k">Banco</td><td>La suma de los saldos de las cuentas bancarias activas a esa fecha.</td></tr>
+            <tr><td class="k">Total consolidado</td><td>Caja fuerte más banco.</td></tr>
+            <tr><td class="k">Pendiente de acreditación</td><td>Las ventas con tarjeta del período menos lo que el banco ya acreditó. Si da negativo, el banco acreditó más de lo vendido en ese período.</td></tr>
+            <tr><td class="k">Deuda pendiente (acumulada)</td><td>Lo que falta pagar de <b>toda la historia</b>, no solo del período.</td></tr>
+            <tr><td class="k">Banco menos deuda pendiente</td><td>Si el saldo del banco alcanza para cubrir la deuda. No cuenta la caja fuerte. Solo en la vista consolidada.</td></tr>
+            <tr><td class="k">Critico, Proximo, En plazo</td><td>La deuda según cuándo vence: menos de 4 días (incluye lo vencido), de 4 a 7, y 8 o más.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <h3>Situación financiera por período</h3>
+      <p>La plata que se movió de verdad en el período: ingresos y egresos de las cajas de los locales, salidas de la caja fuerte y créditos y débitos del banco.</p>
+      <h3>Situación económica y rentabilidad</h3>
+      <p>Lo que se vendió y lo que costó:</p>
+      <ul>
+        <li><b>Ventas base</b>: las ventas de las cajas, de todos los medios.</li>
+        <li><b>Gasto caja</b>: los egresos por rubro que cargaron los cajeros.</li>
+        <li><b>Gasto tesoreria</b>: los gastos sin factura que cargaste vos, con rubro, local y mes.</li>
+        <li><b>Gasto en deuda del periodo</b>: las facturas imputadas al período por su importe total, <b>incluidas las ya pagadas</b>. Es lo que costó, no lo que falta pagar. Al lado, <b>De eso, falta pagar</b>.</li>
+        <li><b>Resultado economico</b> y <b>Margen estimado</b>: ventas menos los tres gastos.</li>
+      </ul>
+      <p>Abajo, una fila por rubro o por grupo de rubros. Con <span class="boton boton--borde">Ver composición</span> ves, registro por registro, de qué movimientos y facturas sale el total de ese rubro; con <span class="boton boton--borde">Ver desglose</span>, los rubros de un grupo.</p>
+      <div class="nota nota--gris"><span class="nota__titulo">Recordá</span><p>Las ventas y los gastos de caja se toman por la fecha exacta del filtro. Las facturas y los gastos de tesorería se toman por <b>mes completo</b>, según el mes al que los imputaste. Por eso, para mirar el resultado, conviene filtrar meses enteros.</p></div>
+      <div class="nota nota--aviso"><span class="nota__titulo">Si aparece «Gasto sin imputar»</span><p>Hay egresos a los que les falta rubro, local o mes, y no entran en el resultado hasta que los completes. Los del banco se completan desde <a href="#bancos">Bancos</a>.</p></div>
+      <h3>El resto del Inicio</h3>
+      <ul>
+        <li><b>Acreditaciones y pendientes</b>: ventas con tarjeta, acreditado neto, descuentos y acreditado bruto del período.</li>
+        <li><b>Saldos bancarios</b>: el saldo de cada cuenta al corte.</li>
+        <li><b>Vencimientos</b>: toda la deuda pendiente, ordenada por urgencia: <span class="chip chip--peligro">Vencida</span> <span class="chip chip--peligro">Vence hoy</span> <span class="chip chip--peligro">Urgente</span> <span class="chip chip--aviso">Proximo</span> <span class="chip chip--ok">En plazo</span>. Tocando una, vas a la deuda.</li>
+        <li><b>Accesos rapidos</b>: atajos a Disponibilidades, Efectivo Central, Deudas, Pagos, Movimientos, Proveedores y <b>Compromisos especiales</b>, que solo se abre desde acá.</li>
+      </ul>
+    </section>
+
+    <section id="cajas">
+      <h2><span class="n">4</span>Las cajas de los locales</h2>
+      <p>Cada cajero abre su caja, carga el turno y la cierra contando el efectivo. Lo que hace el cajero, paso a paso, está en <a href="{% url 'ayuda:guia' 'caja-cajeros' %}">Caja: guía para cajeros</a>. Acá va tu parte.</p>
+
+      <h3>Validar el efectivo</h3>
+      <p>Una caja cerrada con efectivo queda <span class="chip chip--aviso">Pendiente de validación</span> y <b>no cuenta en ningún total</b> hasta que la valides: ni en el Inicio, ni en los reportes, ni en la caja fuerte.</p>
+      <ol class="pasos">
+        <li><div><b>Caja → Validaciones</b>Se abre «Pendientes de validación». Podés filtrar por sucursal. Primero están las pendientes y, al final, las rechazadas.</div></li>
+        <li><div><b>Cotejá la plata que te entregaron</b>Cada caja muestra el responsable, el <b>Efectivo declarado al cierre</b>, el <b>Saldo esperado por sistema</b> y la <b>Diferencia del cierre</b>. Con <span class="boton boton--borde">Ver detalle</span> ves todos sus movimientos.</div></li>
+        <li><div><b>Si coincide, tocá <span class="boton">Validar</span></b>El efectivo declarado entra a la caja fuerte de la empresa, como «Ingreso desde Caja Operativa», con la fecha de la caja y el local de donde vino.</div></li>
+        <li><div><b>Si no coincide, tocá <span class="boton boton--borde">Rechazar</span></b>Escribí el motivo. La caja vuelve abierta al cajero, que ve tu motivo en su pantalla, la corrige y la cierra de nuevo.</div></li>
+      </ol>
+      {% captura "caja-validaciones" "Las cajas pendientes de validación." %}
+      <div class="dos">
+        <div class="tarjeta">
+          <h4>Corregir declarado</h4>
+          <p>Para un error de conteo: los movimientos están bien, pero el cajero declaró mal el efectivo. Cargás el importe corregido y el motivo; la diferencia del cierre se recalcula y no se mueve plata hasta que valides. Pide el permiso de corrección de cajas cerradas.</p>
+        </div>
+        <div class="tarjeta tarjeta--aviso">
+          <h4>Revertir validación</h4>
+          <p>Si validaste de más o la caja equivocada. Está en Seguimiento y en el detalle de la caja. La plata vuelve a salir de la caja fuerte y la caja queda otra vez pendiente. No deja si ese efectivo ya se usó o si el mes está cerrado.</p>
+        </div>
+      </div>
+
+      <h3>Seguir las cajas durante el día</h3>
+      <ul>
+        <li><b>Caja</b> muestra la «Operacion de cajas»: <span class="boton boton--borde">Vista global</span> o un local, con ingresos, egresos, el semáforo de gastos por rubro y las alertas.</li>
+        <li><b>Seguimiento</b> lista todas las cajas, abiertas y cerradas, con su estado, las ventas por medio y el efectivo. Filtrás por estado, fechas y locales.</li>
+        <li><b>Config → Alertas</b>, en el menú de Caja, junta las alertas: <b>Diferencia grave</b> (un cierre con más de <span class="cifra">$ 10.000</span> de diferencia) y <b>Rubro excedido</b> (un rubro que pasó su límite). Las cerrás con <span class="boton boton--borde">Marcar como resuelta</span>.</li>
+        <li><b>Config → Matriz diaria</b>, también en el menú de Caja, muestra día por día los ingresos por medio y los egresos por rubro, y se baja con <span class="boton">Exportar CSV</span>.</li>
+      </ul>
+
+      <h3>Corregir lo que cargó un cajero</h3>
+      <ul>
+        <li><b>Un movimiento</b>: Seguimiento → <span class="boton boton--borde">Ver detalle</span> → <span class="boton boton--borde">Editar</span> (monto, rubro, observación) o <span class="boton boton--borde">Eliminar</span>. Siempre con motivo. La apertura, los traspasos y el ajuste de cierre no se corrigen así.</li>
+        <li><b>La caja entera</b>: en Seguimiento, <span class="boton boton--borde">Editar</span> cambia responsable, local, turno, fecha o efectivo inicial; <span class="boton boton--borde">Eliminar</span> la deja anulada: sus movimientos dejan de contar y sus deudas se anulan con ella.</li>
+        <li><b>Un ingreso que no es una venta</b> (un aporte, una devolución): desde la caja, <span class="boton boton--borde">Cobro en efectivo</span>. Entra sin rubro, por eso solo lo ve administración.</li>
+      </ul>
+      <div class="nota nota--aviso"><span class="nota__titulo">Ojo</span><p>Una caja con una deuda que <b>ya tiene pagos</b> no se puede eliminar. El aviso te da el número de la deuda con un enlace: anulá esos pagos y volvé a eliminar la caja.</p></div>
+    </section>
+
+    <section id="proveedores">
+      <h2><span class="n">5</span>Proveedores y categorías</h2>
+      <h3>Proveedores</h3>
+      <p>En <b>Config → Proveedores</b>. El listado es uno solo para todas las empresas.</p>
+      <ol class="pasos">
+        <li><div><b>Tocá <span class="boton">Nuevo</span></b>Lo único obligatorio es «Nombre / Razon Social». Conviene cargar el CUIT, el contacto, el alias y el CBU.</div></li>
+        <li><div><b>Tocá <span class="boton">Guardar proveedor</span></b>No deja repetir la razón social ni el CUIT.</div></li>
+      </ol>
+      <p>Tocando un proveedor ves su historial: <b>Saldo historico</b> (lo que se le debe), <b>Total historico</b>, <b>Pagado historico</b> y sus últimas obligaciones y pagos. Para dejar de usarlo, entrá a <span class="boton boton--borde">Editar</span> y destildá <b>Activo</b>: no aparece más para cargar deudas nuevas, ni en la caja de los locales, pero lo que ya se le debe se sigue pagando.</p>
+      <h3>Categorías de deuda</h3>
+      <p>En <b>Config → Categorías</b>. Cada deuda lleva una categoría, y cada categoría apunta a un <b>rubro</b>: por ese rubro la factura entra en el resultado. Cuando un cajero carga un gasto como deuda eligiendo un rubro que todavía no tiene categoría, el sistema crea una sola, con el nombre del rubro.</p>
+      <h3>Proveedor interno</h3>
+      <p>Es un proveedor <b>de la casa</b>: por ejemplo, la fábrica propia que abastece a los locales. Sus facturas cuentan como gasto del local que compra, pero no se pagan.</p>
+      <ul>
+        <li>Al cargarle una factura, desde Tesorería o desde la caja, la deuda nace <span class="chip chip--ok">Pagada</span>, sin mover plata del banco ni de la caja fuerte. En el detalle dice «Pagada (sin movimiento)».</li>
+        <li>Esas cancelaciones no aparecen en <b>Pagos</b>, salvo que elijas el medio «Proveedor interno (sin pago)» en el filtro.</li>
+        <li>Si el proveedor interno tiene asignado un local propio, lo que les factura a los locales de su misma empresa cuenta además como <b>venta de ese local</b>, sin efectivo. En el Inicio, «Ventas base» lo aclara: «Incluye $ … de ventas internas a locales propios, sin efectivo».</li>
+      </ul>
+      <div class="nota nota--gris"><span class="nota__titulo">Recordá</span><p>Qué proveedor es interno y cuál es su local propio lo define <b>sistemas</b>: no hay una pantalla para marcarlo. Si un proveedor tendría que serlo, pedilo.</p></div>
+    </section>
+
+    <section id="deudas">
+      <h2><span class="n">6</span>Deudas y facturas</h2>
+      <p>En <b>Deudas</b> están las «Cuentas por pagar»: todas las facturas cargadas, de cualquier estado. Llegan por dos caminos:</p>
+      <div class="dos">
+        <div class="tarjeta">
+          <h4>Las carga el local</h4>
+          <p>El cajero usa «Gasto como deuda» en su caja. En la lista figuran con origen <b>«Caja #N del dd/mm/aaaa»</b>, el local de la caja y el mes de la factura.</p>
+        </div>
+        <div class="tarjeta">
+          <h4>Las cargás vos</h4>
+          <p>Con <span class="boton">Nuevo</span>. Figuran con origen <b>«Carga directa»</b>. Es el camino para lo que no pasa por un local.</p>
+        </div>
+      </div>
+      {% captura "tesoreria-deudas" "La lista de deudas, con el estado de cada una." %}
+      <h3>Cargar una deuda</h3>
+      <ol class="pasos">
+        <li><div><b>Deudas → <span class="boton">Nuevo</span></b>Se abre «Nueva cuenta por pagar».</div></li>
+        <li><div><b>Proveedor y «Rubro / categoría»</b>Solo aparecen proveedores activos y categorías con rubro.</div></li>
+        <li><div><b>Concepto y «Referencia comprobante»</b>El comprobante es el número de factura. No es obligatorio, pero cargalo siempre.</div></li>
+        <li><div><b>Fechas</b>«Fecha emision» es la de la factura y «Fecha vencimiento», cuándo hay que pagarla.</div></li>
+        <li><div><b>«Período económico»</b>El mes al que corresponde el gasto. Si lo dejás vacío, toma el mes de la factura.</div></li>
+        <li><div><b>«Importe total» y «Sucursal»</b>El local al que corresponde el gasto.</div></li>
+        <li><div><b>Tocá <span class="boton">Guardar cuenta</span></b>Nace <span class="chip">Pendiente</span> y ya cuenta como gasto de ese mes.</div></li>
+      </ol>
+      <div class="nota nota--aviso"><span class="nota__titulo">Ojo con las repetidas</span><p>Acá el sistema no avisa si la factura ya estaba cargada: el único freno es el número de comprobante, que no se puede repetir para el mismo proveedor. Por eso conviene cargarlo siempre, y buscar la factura en Deudas antes de cargarla si pudo haberla subido el local.</p></div>
+      <div class="nota"><span class="nota__titulo">Poné siempre la sucursal</span><p>Sin sucursal, el sistema no sabe de qué empresa es la deuda. Una transferencia no genera sola su débito en el banco, y un pago en efectivo puede no saber de qué caja fuerte sale.</p></div>
+      <h3>Estados</h3>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Estado</th><th>Qué significa</th></tr></thead>
+          <tbody>
+            <tr><td><span class="chip">Pendiente</span></td><td>No se pagó nada.</td></tr>
+            <tr><td><span class="chip chip--aviso">Parcial</span></td><td>Tiene pagos, pero queda saldo.</td></tr>
+            <tr><td><span class="chip chip--ok">Pagada</span></td><td>Saldo en cero.</td></tr>
+            <tr><td><span class="chip chip--peligro">VENCIDA</span></td><td>Pendiente o parcial, con el vencimiento pasado.</td></tr>
+            <tr><td><span class="chip">Anulada</span></td><td>Se anuló con motivo. Ya no cuenta como gasto ni como deuda.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>El estado se actualiza solo cada vez que se registra o se anula un pago.</p>
+      <h3>Editar y anular</h3>
+      <ul>
+        <li><span class="boton boton--borde">Editar</span> cambia cualquier dato, <b>mientras la deuda no tenga pagos</b>. Si ya tiene, primero anulá los pagos.</li>
+        <li><span class="boton boton--borde">Anular</span> pide el motivo y deja la deuda en cero. Tampoco se puede con pagos registrados. Una deuda anulada no se recupera: si era un error, se carga de nuevo.</li>
+      </ul>
+      <div class="nota nota--gris"><span class="nota__titulo">Las que vienen de la caja</span><p>El cajero no carga vencimiento, así que vencen el mismo día de la factura: al día siguiente ya figuran «VENCIDA» y entran en «Critico». Si el proveedor da otro plazo, editá la fecha de vencimiento.</p></div>
+      <h3>Compromisos especiales</h3>
+      <p>Para impuestos, cuotas de un plan de pago, embargos, adelantos y sueldos extraordinarios. Es una ficha que se le agrega a una deuda, con su sustento (VEP, expediente, acta) y, si hace falta, una <b>autorización previa</b>. Se abren desde <b>Inicio → Accesos rapidos → Compromisos especiales</b>.</p>
+      <ul>
+        <li>El monto del compromiso tiene que ser igual al de la deuda. Cada deuda admite uno solo.</li>
+        <li>Si requiere autorización, la deuda no se puede pagar hasta que alguien toque <span class="boton boton--borde">Autorizar</span> y la apruebe. Los adelantos y los sueldos extraordinarios siempre la requieren.</li>
+        <li>Cuando la deuda queda pagada, el compromiso pasa a <span class="chip chip--ok">Ejecutado</span>.</li>
+      </ul>
+    </section>
+
+    <section id="pagos">
+      <h2><span class="n">7</span>Pagar</h2>
+      <div class="nota nota--peligro"><span class="nota__titulo">La regla que evita el error más común</span><p>Si la factura <b>ya está cargada como deuda</b>, se paga desde <b>Pagos</b> o desde el débito del banco. No la cargues como un egreso suelto: el gasto queda contado dos veces y la factura sigue figurando impaga.</p></div>
+      <p>Hay tres caminos, según cómo se hizo el pago:</p>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Situación</th><th>Camino</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Pago una factura</td><td>Desde el detalle de la deuda: <b>Transferencia</b>, <b>Cheque</b>, <b>ECHEQ</b> o <b>Efectivo</b>.</td></tr>
+            <tr><td class="k">Pago varias facturas del mismo proveedor</td><td><b>Pagos → Pagar por proveedor</b>.</td></tr>
+            <tr><td class="k">La transferencia ya está cargada en Bancos</td><td>Bancos → abrir el débito → <b>Pagar una deuda</b>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Una factura</h3>
+      <ol class="pasos">
+        <li><div><b>Abrí la deuda y elegí el medio</b>El formulario ya trae la deuda elegida. También podés entrar desde la lista de Pagos.</div></li>
+        <li><div><b>Completá el pago</b>«Cuenta bancaria» (salvo en efectivo), «Fecha pago» y «Monto», que viene vacío. En cheque y ECHEQ la «Referencia» es obligatoria: es el número del cheque.</div></li>
+        <li><div><b>Tocá <span class="boton">Registrar pago</span></b>La deuda pasa a Pagada, o a Parcial si pagaste menos que el saldo.</div></li>
+      </ol>
+      <div class="dos">
+        <div class="tarjeta">
+          <h4>Transferencia, cheque y ECHEQ</h4>
+          <p>La plata sale de la cuenta bancaria elegida. El sistema <b>crea solo el débito en Bancos</b>, con la fecha de pago, y el pago queda <span class="chip chip--ok">Impactado</span>. En un cheque diferido, la fecha diferida queda como dato.</p>
+        </div>
+        <div class="tarjeta">
+          <h4>Efectivo</h4>
+          <p>La plata sale de la <b>caja fuerte de la empresa</b> de esa deuda, como «Egreso por Pago Administrativo». No toca el banco.</p>
+        </div>
+      </div>
+
+      <h3>Varias facturas de un proveedor</h3>
+      <ol class="pasos">
+        <li><div><b>Pagos → <span class="boton">Pagar por proveedor</span></b>Elegí el proveedor (solo aparecen los que tienen facturas impagas) y tocá <span class="boton">Ver facturas impagas</span>.</div></li>
+        <li><div><b>Completá los «Datos del pago»</b>Medio (Transferencia o Efectivo), cuenta bancaria, fecha y referencia.</div></li>
+        <li><div><b>Tildá las facturas</b>El «Importe a pagar» viene con el saldo completo. Si pagás una parte, cambialo.</div></li>
+        <li><div><b>Tocá <span class="boton">Registrar pagos</span></b>Se registra <b>un pago por factura</b>, así cada una se sigue por separado. Es todo o nada: si una falla, no se paga ninguna.</div></li>
+      </ol>
+      <div class="nota nota--gris"><span class="nota__titulo">Recordá</span><p>Por este camino, una transferencia genera <b>un débito bancario por cada factura</b>. Si en el banco fue un solo movimiento por el total, conviene el camino siguiente: queda igual que en el resumen.</p></div>
+
+      <h3>Una transferencia que cubre varias facturas</h3>
+      <p>Cuando el débito ya está cargado en Bancos y querés dejar pagadas las facturas que cubre, sin duplicarlo:</p>
+      <ol class="pasos">
+        <li><div><b>Bancos → abrí el débito → <span class="boton">Pagar una deuda</span></b>Se abre «Pagar deudas con esta transferencia», con lo que queda por asignar.</div></li>
+        <li><div><b>Buscá las facturas</b>Podés filtrar por proveedor, sucursal y fecha de factura. Se pueden mezclar facturas de proveedores distintos.</div></li>
+        <li><div><b>Tildá «Pagar esta factura» y revisá el «Importe a asignar»</b>Viene con el saldo de la factura o, si es menos, con lo que le queda a la transferencia.</div></li>
+        <li><div><b>Tocá <span class="boton">Pagar las facturas marcadas</span></b>No se crea ningún débito nuevo. Si sobra, la próxima vez el botón dice <b>Asignar el resto a otra deuda</b>.</div></li>
+      </ol>
+      <div class="nota nota--aviso"><span class="nota__titulo">Si avisa que dos facturas parecen la misma</span><p>Pasa cuando tildás dos del mismo proveedor, local, fecha e importe. Si es la misma factura cargada dos veces, dejá una sola tildada y anulá la otra en Deudas. Si de verdad son dos, tildá «Son facturas distintas, pagar las dos igual» y enviá de nuevo.</p></div>
+
+      <h3>Anular un pago</h3>
+      <p>Abrí el pago y tocá <span class="boton boton--borde">Anular</span>, con el motivo. La deuda vuelve a Pendiente o Parcial, y la plata vuelve a donde estaba:</p>
+      <ul>
+        <li>Si el débito bancario lo había creado el sistema al pagar, se anula y el saldo del banco sube.</li>
+        <li>Si fue en efectivo, se anula el egreso y la plata vuelve a la caja fuerte.</li>
+        <li>Si el débito lo habías cargado vos y después lo usaste para pagar, <b>no se anula</b> (esa plata salió del banco): queda suelto en Bancos para que decidas qué es.</li>
+      </ul>
+      <div class="nota"><span class="nota__titulo">Tip</span><p>Un pago no se edita. Si cambió el medio (era cheque y lo cargaste como transferencia), usá <span class="boton boton--borde">Corregir tipo de pago</span>: cambia el instrumento y la referencia, sin tocar el importe ni la fecha. Para cualquier otra cosa, se anula y se carga de nuevo.</p></div>
+      <div class="nota nota--gris"><span class="nota__titulo">La lista de Pagos</span><p>Muestra de a 100, del más nuevo al más viejo, y por defecto solo los pagos que movieron plata. Las cancelaciones de proveedor interno se ven eligiendo ese medio en el filtro.</p></div>
+    </section>
+
+    <section id="bancos">
+      <h2><span class="n">8</span>Bancos</h2>
+      <h3>Las cuentas</h3>
+      <p>En <b>Config → Cuentas bancarias</b>. Cada cuenta tiene su <b>Empresa propietaria</b>. Con <span class="boton boton--borde">Saldos iniciales</span> cargás el punto de partida de una cuenta: fecha de referencia, saldo y motivo. Desde esa fecha, el saldo es ese importe más los créditos y menos los débitos; lo anterior deja de contar. Solo puede haber uno por cuenta y fecha.</p>
+      <h3>Los movimientos</h3>
+      <p>En <b>Bancos</b> está cada crédito y cada débito de las cuentas. Los débitos de los pagos que registrás aparecen solos. El resto se carga a mano, mirando el resumen del banco: <b>no hay una importación del extracto desde la pantalla</b>.</p>
+      <ol class="pasos">
+        <li><div><b>Bancos → <span class="boton">Nuevo</span></b>Se abre «Registrar Movimiento Bancario».</div></li>
+        <li><div><b>Cuenta, «Tipo» y «Tipo financiero»</b>Debito o Credito, y qué es: comisión bancaria, impuestos, cheque, transferencia a terceros, retiro, acreditación u otro.</div></li>
+        <li><div><b>En un débito: «Rubro», «Sucursal» y «Periodo que se esta pagando»</b>Son obligatorios, salvo en un retiro: con esos tres datos el débito entra en el resultado como gasto.</div></li>
+        <li><div><b>Fecha, monto y concepto</b>Y la referencia, si tiene número de operación.</div></li>
+        <li><div><b>Tocá <span class="boton">Guardar movimiento</span></b></div></li>
+      </ol>
+      <h3>Qué hacer con cada débito</h3>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>El débito es…</th><th>Qué hacés</th><th>Cómo cuenta</th></tr></thead>
+          <tbody>
+            <tr><td class="k">El pago de una factura cargada como deuda</td><td>Abrilo y tocá <b>Pagar una deuda</b>. Si el pago ya estaba cargado en Pagos, por el mismo importe y la misma cuenta, <b>Vincular a pago</b>.</td><td>No suma otro gasto: el gasto ya lo contó la deuda.</td></tr>
+            <tr><td class="k">Un gasto sin factura (comisión, impuesto, servicio)</td><td>Cargalo con rubro, sucursal y período.</td><td>Suma como gasto de tesorería del mes que indicaste.</td></tr>
+            <tr><td class="k">Un retiro de efectivo del banco</td><td>Tipo financiero «Egreso por retiro». Después cargá la entrada en la <a href="#caja-fuerte">caja fuerte</a>.</td><td>No es un gasto: la plata cambia de lugar.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="nota nota--aviso"><span class="nota__titulo">Pendiente de imputar</span><p>Un débito al que le falta rubro, sucursal o período aparece en la lista como «PENDIENTE DE IMPUTAR» y no entra en el resultado. Abrilo y tocá <span class="boton">Completar imputacion</span>. Para verlos todos, elegí «Egresos pendientes de imputacion» en el filtro. Antes de imputarlo, fijate que no sea el pago de una factura: en ese caso va <b>Pagar una deuda</b>.</p></div>
+      <h3>Repartir un gasto entre locales</h3>
+      <p>Si la empresa tiene <b>claves de reparto</b> (por ejemplo, impuestos repartidos por porcentaje entre los locales), al cargar un débito aparece el campo <b>«Repartir entre sucursales»</b>. Elegís la clave y el sistema registra un débito por local, cada uno con su parte. Las claves las arma sistemas.</p>
+      <h3>Editar y eliminar</h3>
+      <p>Solo los movimientos cargados a mano y que no pagan ninguna factura. Los dos piden confirmación, porque cambian el saldo del banco; eliminar pide además el motivo. Un movimiento eliminado desaparece de la lista y no se recupera.</p>
+      <div class="nota nota--gris"><span class="nota__titulo">Recordá</span><p>La lista muestra los 300 movimientos más recientes. Para llegar a los anteriores, filtrá por fecha o por cuenta. El buscador también encuentra por importe exacto.</p></div>
+    </section>
+
+    <section id="caja-fuerte">
+      <h2><span class="n">9</span>Caja fuerte</h2>
+      <p>Es el efectivo que maneja la administración. En el menú se llama <b>Reportes → Efectivo central</b>, y la pantalla, «Libro de Efectivo Central»; en el Inicio figura como «Caja fuerte general». <b>Hay una por empresa.</b></p>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Movimiento</th><th>Suma o resta</th><th>Cómo entra</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Ingreso desde Caja Operativa</td><td>Suma</td><td>Solo, al validar el efectivo de una caja.</td></tr>
+            <tr><td class="k">Egreso por Pago Administrativo</td><td>Resta</td><td>Solo, al pagar una deuda en efectivo.</td></tr>
+            <tr><td class="k">Egreso Administrativo de Tesorería</td><td>Resta</td><td>Con <b>Registrar egreso</b>.</td></tr>
+            <tr><td class="k">Depósito en Banco</td><td>Resta</td><td>A mano, con <b>Movimiento manual</b>.</td></tr>
+            <tr><td class="k">Retiro de Banco (Efectivo)</td><td>Suma</td><td>A mano, con <b>Movimiento manual</b>.</td></tr>
+            <tr><td class="k">Aporte de Socios/Capital</td><td>Suma</td><td>A mano, con <b>Movimiento manual</b>.</td></tr>
+            <tr><td class="k">Ajuste de Saldo (+) y (-)</td><td>Suma o resta</td><td>A mano, por ejemplo después de un arqueo.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>El libro muestra un mes por vez, con los ingresos, los egresos y el saldo acumulado. Se filtra por año, mes y sucursal.</p>
+      <h3>Registrar un gasto sin factura</h3>
+      <p><span class="boton boton--borde">Registrar egreso</span> es para lo que <b>no está cargado como deuda</b>: alquileres, sueldos, impuestos, un gasto administrativo.</p>
+      <ol class="pasos">
+        <li><div><b>Empresa y «Origen del egreso»</b>«Caja fuerte central (efectivo)» o «Cuenta bancaria». Si sale del banco, se crea el débito en Bancos y la caja fuerte no se toca.</div></li>
+        <li><div><b>Fecha, importe, rubro y concepto</b></div></li>
+        <li><div><b>«Sucursal correspondiente» y «Periodo que se está pagando»</b>A qué local y a qué mes corresponde el gasto, aunque la plata salga de tesorería. Si hay claves de reparto, podés repartirlo entre locales.</div></li>
+        <li><div><b>Tocá <span class="boton">Guardar</span></b>Cuenta como gasto de tesorería de ese mes.</div></li>
+      </ol>
+      <h3>Depósitos y retiros del banco</h3>
+      <p>Mover plata entre la caja fuerte y el banco son <b>dos cargas</b>, una de cada lado: el sistema no las une.</p>
+      <ul>
+        <li><b>Depositás efectivo</b>: en la caja fuerte, Movimiento manual → «Depósito en Banco»; en Bancos, un crédito por el mismo importe.</li>
+        <li><b>Retirás efectivo del banco</b>: en Bancos, un débito «Egreso por retiro»; en la caja fuerte, Movimiento manual → «Retiro de Banco (Efectivo)».</li>
+      </ul>
+      <h3>Saldo inicial y arqueo</h3>
+      <ul>
+        <li><span class="boton boton--borde">Cargar saldo inicial</span> registra el efectivo con el que arranca la caja fuerte, con motivo obligatorio. <b>Suma</b> al saldo, no lo reemplaza: si lo cargás dos veces, suma dos veces.</li>
+        <li>El <b>arqueo</b> («Realizar Arqueo de Efectivo») compara el efectivo que contaste con el saldo del sistema y deja registrada la diferencia. No ajusta nada solo: si hay que corregir el saldo, cargá un «Ajuste de Saldo (+)» o «(-)» con el motivo. Esa pantalla no está en el menú: se abre escribiendo <kbd>/tesoreria/arqueos/</kbd> después de la dirección del sistema.</li>
+      </ul>
+      <h3>Anular un movimiento</h3>
+      <p>Con el permiso «Anular movimientos de caja fuerte», cada movimiento que se puede anular trae el botón <span class="boton boton--borde">Anular</span>. Pide el motivo, y el movimiento queda en el libro como «(anulado)», sin sumar.</p>
+      <ul>
+        <li><b>Se anulan a mano</b>: aportes, depósitos, retiros, ajustes, la carga inicial y los egresos administrativos.</li>
+        <li><b>No se anulan a mano</b>: el ingreso de una caja (se revierte la validación o se elimina la caja) y el egreso de un pago (se anula el pago).</li>
+        <li>Tampoco los de un mes que la empresa ya cerró.</li>
+      </ul>
+      <div class="nota nota--aviso"><span class="nota__titulo">Ojo</span><p>El sistema no frena un egreso mayor que el saldo: la caja fuerte puede quedar en negativo. Si pasa, falta validar cajas, falta cargar un ingreso, o hay un egreso de más.</p></div>
+    </section>
+
+    <section id="tarjetas">
+      <h2><span class="n">10</span>Tarjetas y conciliación</h2>
+      <p>Lo que se vende con tarjeta no entra a la caja: lo acredita el banco, días después y con descuentos. El sistema sigue ese circuito en tres pasos.</p>
+      <div class="ruta">
+        <span class="rotulo">El circuito</span>
+        <span class="pill">Ventas con tarjeta</span><span class="sep"></span>
+        <span class="pill">Lote POS</span><span class="sep"></span>
+        <span class="pill pill--on">Acreditación en el banco</span>
+      </div>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Paso</th><th>Quién lo carga</th><th>Qué es</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Ventas con tarjeta</td><td>Los cajeros, en su caja.</td><td>Lo que se vendió con el medio Tarjeta (POS).</td></tr>
+            <tr><td class="k">Lote POS</td><td>Vos, en <b>Reportes → Lotes POS</b>.</td><td>El cierre de una terminal: fecha, total, terminal y operador. Es informativo: no mueve saldos.</td></tr>
+            <tr><td class="k">Acreditación</td><td>Vos, en «Acreditaciones de Tarjeta».</td><td>Lo que el banco depositó. Crea un crédito en Bancos por el neto y guarda aparte los descuentos (comisiones, retenciones).</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="nota nota--gris"><span class="nota__titulo">Dónde están las acreditaciones</span><p>La pantalla «Acreditaciones de Tarjeta» no está en el menú: se abre escribiendo <kbd>/tesoreria/acreditaciones/</kbd> después de la dirección del sistema. Cada acreditación pide un lote POS o una referencia de liquidación, y no se puede editar ni anular después: revisá bien antes de guardar.</p></div>
+      <h3>La pantalla Conciliación</h3>
+      <p>En <b>Reportes → Conciliación</b> elegís una cuenta y un rango de fechas, y tocás <b>Consultar</b>. Compara los tres totales: «Ventas por Tarjeta», «Lotes POS Informados» y «Acreditado en Banco» (el bruto, antes de retenciones), y te dice la diferencia entre cada paso.</p>
+      <div class="nota nota--aviso"><span class="nota__titulo">Qué es y qué no</span><p>Es una conciliación <b>de tarjetas</b>, y solo muestra totales: no hay movimientos para tildar. No compara el resumen del banco contra el sistema. Y el total de ventas con tarjeta es el de todos los locales, no solo los de esa cuenta: tenelo en cuenta si trabajás con más de una empresa.</p></div>
+      <p>El control del banco movimiento por movimiento se hace en <a href="#bancos">Bancos</a>: cada débito queda como pago de una deuda, como gasto imputado o como retiro.</p>
+    </section>
+
+    <section id="cierre-mes">
+      <h2><span class="n">11</span>Disponibilidades y cierre del mes</h2>
+      <p><b>Reportes → Disponibilidades</b> abre el «Flujo de Disponibilidades» de un mes: con cuánto arrancó, cuánto entró, cuánto salió y con cuánto terminó.</p>
+      {% captura "tesoreria-disponibilidades" "El reporte de Disponibilidades de un mes." %}
+      <p>Arriba están los tres totales: <b>Efectivo Final</b>, <b>Total Bancos</b> y <b>Disponibilidad Total</b>. La tarjeta «Efectivo Central» muestra el saldo inicial, los ingresos, los egresos y el saldo final de la caja fuerte, y al lado está cada cuenta bancaria, con su saldo inicial y final. <span class="boton boton--borde">Detalle de movimientos</span> abre el libro de la caja fuerte de ese mes.</p>
+      <h3>Cerrar el mes</h3>
+      <p>Al cerrar, el sistema guarda una <b>foto</b> de los saldos: el final de este mes pasa a ser el inicial del siguiente.</p>
+      <ol class="pasos">
+        <li><div><b>Dejá el mes listo</b>Todas las cajas del mes cerradas y validadas, el banco cargado y los pagos registrados.</div></li>
+        <li><div><b>Reportes → Disponibilidades</b>Elegí el mes y el año.</div></li>
+        <li><div><b>Tocá el botón rojo de la empresa</b>Hay uno por empresa, que dice «Cerrar», el nombre de la empresa y el mes. <b>Cada empresa cierra su mes por separado.</b></div></li>
+        <li><div><b>Confirmá</b>El navegador te pregunta antes de cerrar. Después, el botón queda apagado y dice «mes cerrado».</div></li>
+      </ol>
+      <p>El sistema no deja cerrar si quedan cajas de esa empresa <b>abiertas</b> o <b>pendientes de validación</b> en el mes.</p>
+      <div class="dos">
+        <div class="tarjeta tarjeta--no">
+          <h4>Con el mes cerrado, ya no se puede</h4>
+          <ul>
+            <li>Abrir una caja con fecha de ese mes, ni mover una caja a ese mes.</li>
+            <li>Rechazar o revertir la validación de una caja de ese mes.</li>
+            <li>Anular un movimiento de caja fuerte de ese mes.</li>
+            <li>Reabrir el mes desde la pantalla.</li>
+          </ul>
+        </div>
+        <div class="tarjeta tarjeta--aviso">
+          <h4>Lo que el sistema no frena</h4>
+          <p>Cargar o cambiar movimientos de banco, de caja fuerte o pagos con fecha de un mes cerrado. Si lo hacés, el mes cerrado muestra otro número, pero el saldo que ya pasó al mes siguiente <b>no se recalcula</b>. Lo que aparezca tarde, cargalo con fecha del mes abierto.</p>
+        </div>
+      </div>
+      <div class="nota nota--aviso"><span class="nota__titulo">Ojo</span><p>Cerrá los meses en orden y recién cuando terminaron: el sistema no te avisa si cerrás el mes en curso o te salteás uno. Si cerraste por error, pedile a sistemas que lo revise.</p></div>
+    </section>
+
+    <section id="reportes">
+      <h2><span class="n">12</span>Reportes</h2>
+      <h3>Reportes PDF</h3>
+      <p>En <b>Reportes → Reportes PDF</b>. Cada PDF sale para una empresa, con su razón social en el encabezado. Alcanza con el permiso de lectura.</p>
+      {% captura "tesoreria-reportes" "La pantalla de Reportes PDF." %}
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Reporte</th><th>Qué trae</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Situación económica</td><td>Ventas, egresos y resultado del período, con los egresos por rubro y su porcentaje sobre las ventas.</td></tr>
+            <tr><td class="k">Situación financiera</td><td>Saldos de caja fuerte y bancos, movimientos del período, deuda pendiente y vencimientos.</td></tr>
+            <tr><td class="k">Desglose de deudas</td><td>Las facturas abiertas a hoy, agrupadas por el mes al que corresponden, con subtotales.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ol class="pasos">
+        <li><div><b>Elegí «Empresa y alcance»</b>«General (todas las sucursales)», «General y cada sucursal (un solo PDF)» o un local.</div></li>
+        <li><div><b>Elegí «Desde» y «Hasta»</b>Van por mes completo. En el Desglose de deudas son opcionales: sin meses, trae toda la deuda abierta.</div></li>
+        <li><div><b>Tocá <span class="boton">Descargar PDF</span></b></div></li>
+      </ol>
+      <div class="nota nota--gris"><span class="nota__titulo">Recordá</span><p>En la Situación económica, «Egresos» son los gastos de caja, los de tesorería y las facturas del período, <b>pagadas o no</b>. Lo que falta pagar está en el Desglose de deudas.</p></div>
+      <h3>Egresos en efectivo</h3>
+      <p>En <b>Reportes → Egresos en efectivo</b>: todo lo que salió en efectivo, uno por uno. Junta los pagos de facturas y los egresos de la caja fuerte con los gastos que los locales pagaron con plata de la caja. Se filtra por fechas, sucursal, rubro y origen.</p>
+      <ul>
+        <li>Con <span class="boton boton--borde">Descargar Excel</span> bajás la lista completa, con una columna <b>«Conciliado»</b> para ir tildando contra los comprobantes.</li>
+        <li>Los gastos de cajas todavía sin validar aparecen marcados: la plata ya salió del local, aunque el resultado los suma recién cuando validás la caja.</li>
+        <li>No incluye depósitos al banco ni ajustes de saldo: esos están en Efectivo central.</li>
+      </ul>
+    </section>
+
+    <section id="faq">
+      <h2><span class="n">13</span>Preguntas frecuentes</h2>
+      <details class="faq" id="p-una-factura-pagada-sigue-figurando-impaga"><summary>Pagué una factura y sigue figurando impaga. ¿Por qué?</summary><div><p>Casi siempre porque el pago se cargó como un gasto suelto (un egreso de tesorería o un débito del banco con rubro) y no como pago de esa deuda. Así el gasto queda contado dos veces y la deuda sigue abierta.</p><p>Si fue un débito del banco, abrilo en Bancos y tocá <b>Pagar una deuda</b>. Si fue un egreso de la caja fuerte, hay que anularlo (con el permiso para anular movimientos de caja fuerte) y pagar la factura desde Pagos, en efectivo.</p></div></details>
+      <details class="faq" id="p-una-transferencia-para-varias-facturas"><summary>Hice una sola transferencia para varias facturas. ¿Cómo la cargo?</summary><div><p>Cargá el débito en Bancos (uno solo, como en el resumen), abrilo y tocá <b>Pagar una deuda</b>. Tildás las facturas que cubre, aunque sean de proveedores distintos, y a cada una le asignás su parte. Si sobra, queda para asignar después.</p></div></details>
+      <details class="faq" id="p-registre-una-transferencia-y-el-banco-no-bajo"><summary>Registré una transferencia y el saldo del banco no bajó. ¿Por qué?</summary><div><p>Porque la deuda no tiene sucursal (o le falta rubro o período), y el sistema no pudo crear el débito. El pago queda con estado bancario «Pendiente». Cargá el débito en Bancos, abrilo y usá <b>Vincular a pago</b>.</p></div></details>
+      <details class="faq" id="p-como-corrijo-una-deuda-que-ya-tiene-pagos"><summary>¿Cómo corrijo una deuda que ya tiene pagos?</summary><div><p>Con pagos registrados la deuda no se edita ni se anula. Anulá primero los pagos (abrí cada uno y tocá <b>Anular</b>), corregí la deuda y volvé a registrar los pagos.</p></div></details>
+      <details class="faq" id="p-una-deuda-recien-cargada-figura-vencida"><summary>¿Por qué una deuda recién cargada por un local ya figura vencida?</summary><div><p>Porque la caja no pide vencimiento: la deuda vence el mismo día de la factura. Si el proveedor da otro plazo, entrá a la deuda, tocá <b>Editar</b> y cambiá la fecha de vencimiento.</p></div></details>
+      <details class="faq" id="p-la-caja-de-un-local-no-suma-en-los-totales"><summary>La caja de un local no suma en los totales. ¿Qué pasa?</summary><div><p>Está pendiente de validación. Una caja cerrada con efectivo no cuenta en el Inicio, en los reportes ni en la caja fuerte hasta que alguien con el permiso la valide en <b>Caja → Validaciones</b>.</p></div></details>
+      <details class="faq" id="p-valide-una-caja-por-error"><summary>Validé una caja por error. ¿Se puede deshacer?</summary><div><p>Sí, con el permiso «Revertir validación de efectivo»: en Seguimiento o en el detalle de la caja, <b>Revertir validación</b>, con el motivo. El efectivo vuelve a salir de la caja fuerte y la caja queda otra vez pendiente. No deja si ese efectivo ya se usó o si el mes está cerrado.</p></div></details>
+      <details class="faq" id="p-donde-importo-el-extracto-del-banco"><summary>¿Dónde importo el extracto del banco?</summary><div><p>Hoy no hay una importación desde la pantalla. Los débitos de los pagos que registrás aparecen solos en Bancos; el resto (comisiones, impuestos, retiros, créditos) se carga a mano con <b>Nuevo</b>.</p></div></details>
+      <details class="faq" id="p-diferencia-entre-situacion-financiera-y-economica"><summary>¿Qué diferencia hay entre la situación financiera y la económica?</summary><div><p>La <b>financiera</b> es la plata: cuánto hay en la caja fuerte y en el banco, cuánto entró y cuánto salió. La <b>económica</b> es el resultado: lo que se vendió menos lo que costó en ese mes, esté pagado o no. Una factura de noviembre que pagás en diciembre es gasto de noviembre en la económica y salida de diciembre en la financiera.</p></div></details>
+      <details class="faq" id="p-las-facturas-del-proveedor-interno-figuran-pagadas"><summary>¿Por qué las facturas del proveedor interno ya figuran pagadas?</summary><div><p>Porque entre locales de la casa no se paga: la deuda nace cancelada, sin mover plata, y cuenta igual como gasto del local que compra. Si alguna vez hay que pagarla de verdad, abrí la deuda, entrá a su cancelación en «Pagos registrados», anulala, y pagala como cualquier otra.</p></div></details>
+      <details class="faq" id="p-se-puede-reabrir-un-mes-cerrado"><summary>¿Se puede reabrir un mes cerrado?</summary><div><p>Desde la pantalla, no. Es una foto congelada. Si se cerró por error, lo tiene que revisar sistemas.</p></div></details>
+      <details class="faq" id="p-el-arqueo-ajusta-el-saldo-de-la-caja-fuerte"><summary>¿El arqueo ajusta solo el saldo de la caja fuerte?</summary><div><p>No. El arqueo deja registrado cuánto contaste, cuánto decía el sistema y la diferencia. Para corregir el saldo hay que cargar a mano un «Ajuste de Saldo (+)» o «(-)» en Efectivo central, con el motivo.</p></div></details>
+      <details class="faq" id="p-como-reparto-un-gasto-entre-varios-locales"><summary>¿Cómo reparto un gasto entre varios locales?</summary><div><p>Si la empresa tiene claves de reparto, al cargar un débito en Bancos o un egreso en la caja fuerte aparece «Repartir entre sucursales»: elegís la clave y el sistema registra un movimiento por local con su porcentaje. Si no aparece el campo, pedile a sistemas que arme la clave. Las facturas no se reparten: cada deuda es de un solo local.</p></div></details>
+      <details class="faq" id="p-como-registro-un-deposito-de-efectivo-en-el-banco"><summary>¿Cómo registro un depósito de efectivo en el banco?</summary><div><p>Con dos cargas: en Efectivo central, <b>Movimiento manual</b> con el tipo «Depósito en Banco»; y en Bancos, un crédito por el mismo importe. El sistema no las une solo.</p></div></details>
+      <details class="faq" id="p-quien-puede-anular-en-la-caja-fuerte"><summary>¿Quién puede anular un movimiento de la caja fuerte?</summary><div><p>Solo quien tiene el permiso «Anular movimientos de caja fuerte», que va aparte del de Tesorería. Sin ese permiso, el botón <b>Anular</b> no aparece.</p></div></details>
+      <details class="faq" id="p-se-puede-pagar-una-parte-de-una-factura"><summary>¿Se puede pagar una parte de una factura?</summary><div><p>Sí. Poné un monto menor al saldo: la deuda queda «Parcial» y se le pueden cargar más pagos hasta completarla. No deja pagar más que el saldo.</p></div></details>
+    </section>
+
+    <section id="ejemplo">
+      <h2><span class="n">14</span>Un día de tesorería</h2>
+      <p class="chico">Un ejemplo, con nombres y montos inventados.</p>
+      <div class="dia">
+        <div><time>09:00</time><div><p>Entrás a <b>Caja → Validaciones</b>: hay tres cajas de ayer. Contás el efectivo del Local Centro, coincide con lo declarado y tocás <span class="boton">Validar</span>. Entra a la caja fuerte.</p></div></div>
+        <div><time>09:20</time><div><p>La caja del Local Norte declaró <span class="cifra">$ 8.000,00</span> más de lo que te entregaron. La rechazás con el motivo; vuelve abierta a la cajera.</p></div></div>
+        <div><time>10:00</time><div><p>En el <b>Inicio</b>, «Vencimientos» muestra dos facturas de Distribuidora Ejemplo en <span class="chip chip--peligro">Urgente</span>. Las pagás con <b>Pagar por proveedor</b>, por transferencia.</p></div></div>
+        <div><time>11:30</time><div><p>Llega la factura del alquiler del Local Centro. No pasa por la caja: la cargás en <b>Deudas → Nuevo</b>, con su vencimiento y el mes al que corresponde.</p></div></div>
+        <div><time>12:00</time><div><p>Mirás el resumen del banco y cargás en <b>Bancos</b> la comisión del mes, con rubro, sucursal y período.</p></div></div>
+        <div><time>15:00</time><div><p>Depositás <span class="cifra">$ 1.500.000,00</span>: «Depósito en Banco» en Efectivo central y el crédito en Bancos.</p></div></div>
+        <div><time>Fin de mes</time><div><p>Con todas las cajas validadas, cerrás el mes de cada empresa en <b>Disponibilidades</b> y bajás los tres <b>Reportes PDF</b>.</p></div></div>
+      </div>
+    </section>
+
+    <section id="problemas">
+      <h2><span class="n">15</span>Si algo falla</h2>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Qué pasa</th><th>Por qué</th><th>Qué hacer</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Las listas están vacías</td><td>No hay ninguna empresa tildada.</td><td>Arriba a la derecha, tildá la empresa y tocá <b>Aplicar selección</b>.</td></tr>
+            <tr><td class="k">«No tenes permisos de tesoreria para esta operacion»</td><td>Tenés solo lectura, o no tenés el permiso.</td><td>Pedile a sistemas el permiso de escritura de Tesorería.</td></tr>
+            <tr><td class="k">«No se puede editar una cuenta por pagar con pagos registrados»</td><td>La deuda ya tiene pagos.</td><td>Anulá los pagos, editá la deuda y volvé a pagarla.</td></tr>
+            <tr><td class="k">«Ya existe una deuda cargada con esa referencia/comprobante para este proveedor»</td><td>Esa factura ya está cargada.</td><td>Buscala en Deudas. Si es otra factura, revisá el número.</td></tr>
+            <tr><td class="k">«El pago no puede superar el saldo pendiente»</td><td>El monto es mayor que lo que falta pagar.</td><td>Mirá el saldo en el detalle de la deuda: puede tener un pago parcial.</td></tr>
+            <tr><td class="k">«El compromiso especial requiere aprobacion previa»</td><td>La deuda tiene un compromiso sin autorizar.</td><td>Abrí el compromiso y tocá <b>Autorizar</b>.</td></tr>
+            <tr><td class="k">«No se puede saber de que boveda sale el efectivo»</td><td>La deuda no tiene sucursal.</td><td>Editá la deuda, ponele la sucursal y volvé a pagar.</td></tr>
+            <tr><td class="k">«El rubro es obligatorio para egresos bancarios» (o la sucursal, o el período)</td><td>Un débito que no es retiro necesita los tres datos.</td><td>Completalos. Si es un retiro de efectivo, elegí «Egreso por retiro».</td></tr>
+            <tr><td class="k">No aparece «Editar» en un movimiento del banco</td><td>No lo cargaste a mano, o ya paga una factura.</td><td>Si paga una factura, anulá ese pago. Para cambiar el medio, <b>Corregir tipo de pago</b>.</td></tr>
+            <tr><td class="k">«Ese efectivo ya se uso» al revertir una validación</td><td>La caja fuerte quedaría en negativo.</td><td>Revisá los movimientos de la caja fuerte antes de revertir.</td></tr>
+            <tr><td class="k">«No se puede cerrar el mes: hay cajas del periodo todavia abiertas» (o pendientes de validación)</td><td>Quedan cajas de ese mes sin cerrar o sin validar.</td><td>En Caja → Seguimiento, filtrá el mes; cerralas y validalas.</td></tr>
+            <tr><td class="k">La caja fuerte da un saldo que no es</td><td>Falta validar cajas, hay un egreso de más o falta un depósito.</td><td>Mirá el libro del mes, hacé un arqueo y corregí con un ajuste, con motivo.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="nota nota--ok"><span class="nota__titulo">Tranquila</span><p>Si guardás dos veces el mismo formulario de pago o de movimiento (doble clic, o se colgó internet), el sistema guarda uno solo. Y todo lo que se anula queda registrado, con el motivo.</p></div>
+    </section>
+
+    <section id="responsabilidades">
+      <h2><span class="n">16</span>Quién hace qué</h2>
+      <div class="dos">
+        <div class="tarjeta">
+          <h4>Vos (administración)</h4>
+          <ul>
+            <li>Validar o rechazar el efectivo de cada caja.</li>
+            <li>Cargar las deudas que no pasan por un local y revisar las que cargan los locales.</li>
+            <li>Registrar los pagos, por banco o en efectivo.</li>
+            <li>Cargar el banco y dejar cada débito como pago, gasto o retiro.</li>
+            <li>Llevar la caja fuerte: gastos, depósitos, retiros y arqueos.</li>
+            <li>Cerrar el mes y bajar los reportes.</li>
+          </ul>
+        </div>
+        <div class="tarjeta">
+          <h4>Cajeros y sistemas</h4>
+          <ul>
+            <li>Cajero: cargar ventas, egresos y facturas del turno, y cerrar contando.</li>
+            <li>Cajero: corregir y volver a cerrar una caja rechazada.</li>
+            <li>Sistemas: usuarios, permisos y locales de cada uno.</li>
+            <li>Sistemas: proveedor interno, claves de reparto y reabrir un mes cerrado por error.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="nota nota--ok"><span class="nota__titulo">Tranquila</span><p>Ante un error, anotá qué hiciste, en qué pantalla y el número de la deuda, el pago o la caja. Con eso se encuentra y se corrige: en Gerayse nada se pierde.</p></div>
+    </section>
+  </main>
+</div>
+
+<footer class="manual-pie">
+  <div class="pie"><span>Gerayse · {{ guia.titulo }}</span><span>Actualizada el {{ guia.actualizada }}</span></div>
+</footer>
+{% endblock %}

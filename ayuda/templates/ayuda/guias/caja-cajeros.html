@@ -1,0 +1,391 @@
+{% extends "ayuda/base.html" %}
+{% load ayuda_tags %}
+{% block titulo %}{{ guia.titulo }}{% endblock %}
+{% block descripcion %}{{ guia.resumen }}{% endblock %}
+{% block cuerpo %}
+<header class="masthead">
+  <div class="masthead__in">
+    <div class="marca-linea"><span class="marca marca--m">G</span><b>Gerayse</b><span>Administración, tesorería y control de gestión</span></div>
+    <p class="eyebrow">Guía de uso · Caja · Cajeros</p>
+    <h1>Tu caja, de la apertura al cierre</h1>
+    <p class="bajada">Cómo abrir la caja, cargar las ventas, los gastos y las facturas que quedan para pagar, pasar plata entre cajas y cerrar contando el efectivo. Y qué pasa después, cuando administración lo valida.</p>
+    <div class="pastillas">
+      <span class="pastilla pastilla--viva">Sistema activo</span>
+      <span class="pastilla">Para: cajeros de cada local</span>
+      <span class="pastilla">Actualizado: {{ guia.actualizada }}</span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="lateral">
+    <details class="indice" open>
+      <summary>Contenido</summary>
+      <nav aria-label="Contenido del manual">
+        <ol>
+          <li><a href="#el-dia">Cómo es el día</a></li>
+          <li><a href="#antes">Antes de empezar</a></li>
+          <li><a href="#abrir">Abrir la caja</a></li>
+          <li><a href="#pantalla">La pantalla de tu caja</a></li>
+          <li><a href="#ventas">Registrar ventas</a></li>
+          <li><a href="#egresos">Egresos: gastos en efectivo</a></li>
+          <li><a href="#deuda">Gasto como deuda</a></li>
+          <li><a href="#traspasos">Traspasos y retiros</a></li>
+          <li><a href="#cierre">Cerrar la caja y contar</a></li>
+          <li><a href="#validacion">Después del cierre</a></li>
+          <li><a href="#seguimiento">Tus cajas anteriores</a></li>
+          <li><a href="#varios-locales">Si trabajás en más de un local</a></li>
+          <li><a href="#no-podes">Lo que no podés hacer</a></li>
+          <li><a href="#faq">Preguntas frecuentes</a></li>
+          <li><a href="#ejemplo">Un turno de ejemplo</a></li>
+          <li><a href="#problemas">Si algo falla</a></li>
+        </ol>
+      </nav>
+    </details>
+  </aside>
+
+  <main>
+    <div class="resumen">
+      <strong>En una línea:</strong> abrís tu caja con el efectivo que hay, vas cargando cada venta y cada gasto del turno, y al final contás la plata y cerrás. El sistema compara lo que contaste con lo que tendría que haber, y administración valida el efectivo cuando lo recibe.
+    </div>
+
+    <section id="el-dia">
+      <h2><span class="n">1</span>Cómo es el día</h2>
+      <div class="ruta">
+        <span class="rotulo">El recorrido</span>
+        <span class="pill pill--on">Abrir caja</span><span class="sep"></span>
+        <span class="pill">Cargar ventas y gastos</span><span class="sep"></span>
+        <span class="pill">Contar y cerrar</span><span class="sep"></span>
+        <span class="pill">Administración valida</span>
+      </div>
+      <ul>
+        <li><b>La caja es tuya.</b> Se abre a tu nombre, para un local, un turno y una fecha. Solo vos la ves y la cargás (y administración).</li>
+        <li><b>Todo lo que cargás queda con tu usuario y la hora.</b> Nada se borra: si algo se corrige, queda anotado quién lo hizo y por qué.</li>
+        <li><b>El efectivo es lo único que contás.</b> Las ventas con tarjeta, QR o transferencia se cargan para que figuren, pero no suman a la plata de la caja.</li>
+      </ul>
+    </section>
+
+    <section id="antes">
+      <h2><span class="n">2</span>Antes de empezar</h2>
+      <ul class="checklist">
+        <li>Entrás a Gerayse con <b>tu usuario y tu contraseña</b>. La primera vez el sistema te pide definir una contraseña propia antes de dejarte operar.</li>
+        <li>En el menú ves <b>Caja</b>, <b>Seguimiento</b> y <b>Abrir caja</b>. En el celular el menú está plegado: tocá <b>Menú</b> para abrirlo.</li>
+        <li>Tu usuario tiene <b>tu local</b> asignado. Lo carga sistemas, igual que tus permisos.</li>
+      </ul>
+      <div class="nota"><span class="nota__titulo">Tip</span><p>Tocando tu nombre, arriba a la derecha, entrás a <b>Mi cuenta</b>: ahí cambiás tu contraseña cuando quieras. El botón <b>Ayuda</b> del menú abre estas guías en otra pestaña.</p></div>
+    </section>
+
+    <section id="abrir">
+      <h2><span class="n">3</span>Abrir la caja</h2>
+      <ol class="pasos">
+        <li><div><b>Tocá <span class="boton">Abrir caja</span></b>Está en el menú. Si todavía no tenés ninguna caja abierta, también aparece en la pantalla de Caja, con la leyenda «inicio de turno».</div></li>
+        <li><div><b>Revisá los datos</b><b>Responsable</b> sos vos: la caja se abre a tu nombre. <b>Sucursal</b> es tu local. Elegí el <b>Turno</b> (Turno Mañana o Turno Tarde) y dejá la <b>Fecha operativa</b> de hoy.</div></li>
+        <li><div><b>Contá la plata y cargá el «Efectivo inicial (caja fisica)»</b>Es el cambio con el que arranca la caja: solo billetes y monedas. Si arranca vacía, poné 0.</div></li>
+        <li><div><b>Tocá <span class="boton">Abrir caja</span></b>Aparece el aviso «Caja abierta» con el turno, la fecha y el local, y quedás en la pantalla de tu caja.</div></li>
+      </ol>
+      <div class="captura">
+        <div class="captura__barra"><span><b>Abrir caja</b></span><span>Selecciona el turno, sucursal y fecha para la apertura.</span></div>
+        <div class="captura__cuerpo">
+          <table>
+            <tbody>
+              <tr><td class="k">Responsable</td><td>María López</td></tr>
+              <tr><td class="k">Sucursal</td><td>CEN - Local Centro</td></tr>
+              <tr><td class="k">Turno</td><td>Turno Mañana</td></tr>
+              <tr><td class="k">Fecha operativa</td><td class="cifra">27/11/2026</td></tr>
+              <tr><td class="k">Efectivo inicial (caja fisica)</td><td class="cifra">$ 15.000,00</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="leyenda">El formulario para abrir la caja. Datos inventados.</p>
+      <div class="nota nota--aviso"><span class="nota__titulo">Ojo</span><p>La <b>fecha operativa</b> es el día al que pertenece la caja, no la hora en que la cargás. Si estás cargando una caja de ayer, poné la fecha de ayer. No podés tener dos cajas abiertas con el mismo turno, local y fecha.</p></div>
+    </section>
+
+    <section id="pantalla">
+      <h2><span class="n">4</span>La pantalla de tu caja</h2>
+      <p>Cuando tenés una sola caja abierta, <b>Caja</b> te lleva directo a ella. Arriba está el resumen y abajo, los botones para cargar.</p>
+      <div class="captura">
+        <div class="captura__barra"><span><b>Caja activa</b> · María López</span><span>Local Centro · Turno Mañana</span></div>
+        <div class="captura__cuerpo">
+          <div class="kpis">
+            <div class="kpi"><span class="rotulo">Efectivo en caja</span><span class="cifra">$ 152.300,00</span></div>
+            <div class="kpi"><span class="rotulo">Ventas a acreditar</span><span class="cifra">$ 96.500,00</span></div>
+            <div class="kpi"><span class="rotulo">Ventas cargadas</span><span class="cifra">$ 246.300,00</span></div>
+          </div>
+          <p><span class="boton boton--borde">Ver detalle completo</span> <span class="boton boton--borde">Registrar venta</span> <span class="boton boton--borde">Gasto como deuda</span> <span class="boton boton--borde">Egreso operativo</span> <span class="boton boton--borde">Traspaso de fondos</span> <span class="boton boton--borde">Cerrar caja</span></p>
+        </div>
+      </div>
+      <p class="leyenda">Tu caja abierta. Datos inventados.</p>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Qué dice</th><th>Qué es</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Efectivo en caja</td><td>La plata que tendría que haber en la caja ahora: el efectivo inicial, más lo que entró en efectivo, menos lo que salió. Es el número contra el que vas a contar al cerrar.</td></tr>
+            <tr><td class="k">Ventas a acreditar</td><td>Lo que se vendió con tarjeta, QR y los otros medios que no son efectivo. Aparece cuando cargaste alguna.</td></tr>
+            <tr><td class="k">Ventas cargadas</td><td>Todas las ventas del turno, de todos los medios. Tocándola ves cómo se compone.</td></tr>
+            <tr><td class="k">Ventas por canal</td><td>El total de cada medio que no es efectivo, por separado.</td></tr>
+            <tr><td class="k">Semaforo operativo</td><td>Cuánto se gastó en cada rubro. Si administración le puso un límite a un rubro, dice <span class="chip chip--ok">Controlado</span>, <span class="chip chip--aviso">Cerca del limite</span> o <span class="chip chip--peligro">Excedido</span>.</td></tr>
+            <tr><td class="k">Ultimos movimientos</td><td>Lo último que cargaste, para chequear de un vistazo. Muestra hasta 20.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="nota nota--gris"><span class="nota__titulo">Recordá</span><p>Con <span class="boton boton--borde">Ver detalle completo</span> ves todos los movimientos de la caja y el historial: quién cargó cada cosa y a qué hora.</p></div>
+      {% captura "caja-celular" "Tu caja en el celular: los botones para cargar quedan arriba." %}
+    </section>
+
+    <section id="ventas">
+      <h2><span class="n">5</span>Registrar ventas</h2>
+      <p>Todo lo que entra por ventas se carga desde <b>Registrar venta</b>, también el efectivo.</p>
+      <ol class="pasos">
+        <li><div><b>Tocá <span class="boton boton--borde">Registrar venta</span></b>Se abre el formulario «Registrar ingreso operativo».</div></li>
+        <li><div><b>Elegí el «Medio de ingreso»</b>Efectivo, Tarjeta (POS), Transferencia, PedidosYa o QR / MercadoPago. Administración puede sumar otros medios.</div></li>
+        <li><div><b>Elegí el «Rubro»</b>Es obligatorio: dice de qué es la venta.</div></li>
+        <li><div><b>Escribí el «Monto»</b>Y, si querés, una observación.</div></li>
+        <li><div><b>Tocá <span class="boton">Registrar ingreso</span></b>Volvés a tu caja con el aviso «Ingreso operativo registrado con exito».</div></li>
+      </ol>
+      <div class="dos">
+        <div class="tarjeta tarjeta--si">
+          <h4>Efectivo</h4>
+          <p>Suma al <b>Efectivo en caja</b>: es plata que vas a contar al cerrar.</p>
+        </div>
+        <div class="tarjeta">
+          <h4>Tarjeta, QR, transferencia y otros</h4>
+          <p><b>No suman</b> al efectivo. Quedan en <b>Ventas a acreditar</b>, y tesorería las sigue cuando el banco o la tarjeta las deposita.</p>
+        </div>
+      </div>
+      <div class="nota"><span class="nota__titulo">Tip</span><p>Podés cargar venta por venta o el total de cada medio, como te lo pidan en tu local. Lo importante es que cada medio vaya por separado y con su rubro.</p></div>
+    </section>
+
+    <section id="egresos">
+      <h2><span class="n">6</span>Egresos: gastos en efectivo</h2>
+      <p>Cuando pagás algo <b>con plata de la caja</b> (un flete, una compra chica, un servicio), lo cargás como egreso.</p>
+      <ol class="pasos">
+        <li><div><b>Tocá <span class="boton boton--borde">Egreso operativo</span></b>Se abre el formulario «Egreso por rubro».</div></li>
+        <li><div><b>Elegí el «Rubro» y escribí el «Monto»</b>El rubro es obligatorio: es lo que le dice a administración en qué se fue la plata.</div></li>
+        <li><div><b>Agregá una observación</b>No es obligatoria, pero ayuda: qué se pagó, a quién, número de ticket.</div></li>
+        <li><div><b>Tocá <span class="boton">Guardar egreso</span></b>El monto se descuenta del <b>Efectivo en caja</b>.</div></li>
+      </ol>
+      <div class="nota"><span class="nota__titulo">Si el gasto es de otro local</span><p>Tildá <b>«Pago de otra sucursal»</b> y elegí la <b>«Sucursal destino»</b>. La plata sale igual de tu caja, y queda anotado que la mercadería fue para ese local.</p></div>
+      <div class="nota nota--aviso"><span class="nota__titulo">Ojo</span><p>Egreso es solo cuando <b>salió efectivo de la caja</b>. Si llegó una factura y no la pagaste con plata de la caja, no es un egreso: es un <a href="#deuda">gasto como deuda</a>.</p></div>
+    </section>
+
+    <section id="deuda">
+      <h2><span class="n">7</span>Gasto como deuda</h2>
+      <p>Es para la mercadería o el servicio que llegó al local y <b>no pagaste con plata de la caja</b>: la factura queda pendiente y la paga tesorería después. No toca tu efectivo.</p>
+      <ol class="pasos">
+        <li><div><b>Tocá <span class="boton boton--borde">Gasto como deuda</span></b>Dice abajo: «no sale efectivo: tesoreria lo paga despues».</div></li>
+        <li><div><b>Elegí el «Proveedor» y el «Rubro»</b>Si el proveedor no está en la lista, pedile a administración que lo cargue.</div></li>
+        <li><div><b>Revisá la «Fecha de factura»</b>Viene con la fecha de tu caja. Poné la que dice el comprobante: la deuda cuenta para ese mes.</div></li>
+        <li><div><b>Cargá «Monto» y «Concepto»</b>El concepto es qué se compró. Si tenés el número de factura o de remito, ponelo en «Referencia o comprobante».</div></li>
+        <li><div><b>Tocá <span class="boton">Registrar gasto como deuda</span></b>Sale el aviso «Gasto registrado como deuda pendiente. No salió efectivo de la caja; tesorería lo paga después».</div></li>
+      </ol>
+      <p>Si tenés más de un local habilitado, el formulario suma el campo <b>«Sucursal de la deuda»</b>: elegí para qué local es el gasto. Viene con el local de tu caja.</p>
+      <div class="nota nota--aviso"><span class="nota__titulo">Si avisa que ya hay una igual</span><p>Cuando ya existe una deuda del mismo proveedor, con el mismo local, la misma fecha de factura y el mismo importe, el sistema te frena con un aviso y te muestra cuál es. Si es la misma factura, <b>no la cargues de nuevo</b>: salí con <b>Volver</b>. Si son dos facturas distintas, tocá <span class="boton">Guardar de todos modos</span>.</p></div>
+      <div class="nota nota--gris"><span class="nota__titulo">Recordá</span><p>Si el proveedor es un <b>proveedor interno</b> (un local o una fábrica de la misma empresa), el aviso dice que la deuda «se da por pagada sin mover fondos». Está bien: entre locales propios no se paga.</p></div>
+    </section>
+
+    <section id="traspasos">
+      <h2><span class="n">8</span>Traspasos y retiros</h2>
+      <h3>Pasar plata de una caja a otra</h3>
+      <p>Con <b>Traspaso de fondos</b> movés efectivo entre <b>dos cajas tuyas que estén abiertas, del mismo local</b>. Por ejemplo, si tenés abierta la caja de la mañana y la de la tarde y querés dejar el cambio en la segunda.</p>
+      <ol class="pasos">
+        <li><div><b>Tocá <span class="boton boton--borde">Traspaso de fondos</span></b>Se abre el formulario «Arrastre entre cajas».</div></li>
+        <li><div><b>Elegí «Caja origen» y «Caja destino»</b>La plata sale de la primera y entra en la segunda.</div></li>
+        <li><div><b>Escribí el «Monto» y tocá <span class="boton">Guardar arrastre</span></b>En una caja queda un «Traspaso salida» y en la otra un «Traspaso entrada», por el mismo importe.</div></li>
+      </ol>
+      <ul>
+        <li>No se puede pasar más plata que el efectivo que tiene la caja de origen.</li>
+        <li>No se puede pasar plata a la caja de otro local. La transferencia entre sucursales no está habilitada.</li>
+      </ul>
+      <h3>¿Y un retiro de efectivo?</h3>
+      <p>En la caja <b>no hay una carga de «retiro»</b>. El efectivo sale de tu caja de tres maneras: con un <b>egreso operativo</b> (un gasto), con un <b>traspaso</b> a otra caja tuya, o con el <b>cierre</b>: lo que contás al cerrar es lo que entregás, y administración lo ingresa a la caja fuerte cuando lo valida.</p>
+      <div class="nota nota--aviso"><span class="nota__titulo">Ojo</span><p>Si alguien se lleva plata de la caja antes del cierre, no lo cargues como un gasto de cualquier rubro: preguntale a administración cómo lo quieren registrar. Un egreso mal cargado ensucia los números del local.</p></div>
+    </section>
+
+    <section id="cierre">
+      <h2><span class="n">9</span>Cerrar la caja y contar</h2>
+      <p>Al terminar el turno hacés el <b>arqueo</b>: contás el efectivo y se lo decís al sistema, que lo compara con lo que tendría que haber.</p>
+      <ol class="pasos">
+        <li><div><b>Revisá que esté todo cargado</b>Ventas de todos los medios, egresos y facturas. Después de cerrar no podés cargar más.</div></li>
+        <li><div><b>Tocá <span class="boton boton--borde">Cerrar caja</span></b>Arriba dice el <b>Saldo esperado</b>: lo que el sistema calcula que hay.</div></li>
+        <li><div><b>Contá los billetes y las monedas</b>Todo lo que hay en la caja, incluido el cambio con el que arrancaste.</div></li>
+        <li><div><b>Escribí lo que contaste en «Saldo fisico»</b>Mientras escribís, abajo aparece la <b>Previsualizacion del cierre</b> con la diferencia.</div></li>
+        <li><div><b>Tocá <span class="boton">Cerrar caja</span></b>Sale el aviso «Caja cerrada» y la caja queda esperando que administración valide el efectivo.</div></li>
+      </ol>
+      <div class="captura">
+        <div class="captura__barra"><span><b>Previsualizacion del cierre</b></span><span>Cerrar caja</span></div>
+        <div class="captura__cuerpo">
+          <table>
+            <tbody>
+              <tr><td class="k">Saldo esperado</td><td class="cifra">$ 152.300,00</td></tr>
+              <tr><td class="k">Saldo fisico</td><td class="cifra">$ 152.000,00</td></tr>
+              <tr><td class="k">Diferencia</td><td class="cifra">$ -300,00</td></tr>
+            </tbody>
+          </table>
+          <p><b>Diferencia dentro del rango automatico.</b> Se registrara el ajuste de cierre.</p>
+        </div>
+      </div>
+      <p class="leyenda">Lo que ves antes de confirmar el cierre. Datos inventados.</p>
+      <h3>Qué pasa con la diferencia</h3>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Diferencia</th><th>Qué dice</th><th>Qué pasa</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Cero</td><td>«Cierre sin diferencia. La caja puede cerrarse de inmediato.»</td><td>Cerrás y listo.</td></tr>
+            <tr><td class="k">Hasta <span class="cifra">$ 10.000</span>, de más o de menos</td><td>«Diferencia dentro del rango automatico. Se registrara el ajuste de cierre.»</td><td>Cerrás igual. El sistema anota solo un «Ajuste de cierre» por la diferencia.</td></tr>
+            <tr><td class="k">Más de <span class="cifra">$ 10.000</span></td><td>«Se requiere justificacion obligatoria y se generara una alerta.»</td><td>Tenés que escribir en <b>«Justificacion»</b> qué pasó. La caja se cierra con el aviso «Caja cerrada con diferencia grave y alerta registrada», y administración ve la alerta.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="nota"><span class="nota__titulo">Tip</span><p>Si la diferencia te sorprende, <b>no cierres todavía</b>. Volvé a tu caja y mirá los últimos movimientos: casi siempre es una venta en efectivo sin cargar, un egreso que faltó o un monto mal tipeado.</p></div>
+      <div class="nota nota--ok"><span class="nota__titulo">Tranquila</span><p>Poné siempre <b>lo que contaste de verdad</b>, aunque no coincida. La diferencia queda registrada con su explicación, y es mucho mejor que una caja que cierra perfecta en la pantalla y no en la mano.</p></div>
+    </section>
+
+    <section id="validacion">
+      <h2><span class="n">10</span>Después del cierre</h2>
+      <p>Una caja cerrada con efectivo queda <span class="chip chip--aviso">Pendiente de validación</span>: administración coteja la plata que le entregaste contra lo que declaraste.</p>
+      <div class="dos">
+        <div class="tarjeta tarjeta--si">
+          <h4>Si la validan</h4>
+          <p>La caja pasa a <span class="chip chip--ok">Efectivo validado</span>, con quién la validó y cuándo. Recién ahí tu efectivo entra a la caja fuerte de la empresa y la caja cuenta en los totales. No tenés que hacer nada más.</p>
+        </div>
+        <div class="tarjeta tarjeta--aviso">
+          <h4>Si la rechazan</h4>
+          <p>La caja <b>vuelve abierta a tu nombre</b> y en tu pantalla aparece un cartel rojo, «Validación de efectivo rechazada», con el motivo que escribió administración, quién la rechazó y cuándo.</p>
+        </div>
+      </div>
+      <h3>Qué hacer con una caja rechazada</h3>
+      <ol class="pasos">
+        <li><div><b>Leé el motivo</b>Está en el cartel rojo, arriba de tu caja. En Seguimiento la caja figura como <span class="chip chip--peligro">Devuelta por rechazo</span>.</div></li>
+        <li><div><b>Corregí lo que haga falta</b>Cargá la venta o el egreso que faltaba. Si lo que está mal es un movimiento ya cargado, pedile a administración que lo corrija.</div></li>
+        <li><div><b>Volvé a contar y cerrá de nuevo</b>Con <span class="boton boton--borde">Cerrar caja</span>, igual que la primera vez. La caja queda otra vez pendiente de validación.</div></li>
+      </ol>
+      <div class="nota nota--gris"><span class="nota__titulo">Recordá</span><p>Una caja que <b>no movió efectivo</b> (arrancó en 0, no tuvo ventas ni gastos en efectivo y contaste 0) no necesita validación: queda <span class="chip">Cerrada</span> directamente.</p></div>
+    </section>
+
+    <section id="seguimiento">
+      <h2><span class="n">11</span>Tus cajas anteriores</h2>
+      <p>En <b>Seguimiento</b> están todas tus cajas, abiertas y cerradas. Podés filtrar por <b>Estado</b> (Todas, Abiertas, Cerradas) y por fecha operativa.</p>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Estado</th><th>Qué significa</th></tr></thead>
+          <tbody>
+            <tr><td><span class="chip chip--aviso">Abierta sin movimientos</span></td><td>La abriste y todavía no cargaste nada.</td></tr>
+            <tr><td><span class="chip chip--ok">Carga en curso</span></td><td>Está abierta y ya tiene movimientos.</td></tr>
+            <tr><td><span class="chip chip--aviso">Pendiente de validación</span></td><td>La cerraste y administración todavía no validó el efectivo.</td></tr>
+            <tr><td><span class="chip chip--ok">Efectivo validado</span></td><td>Cerrada y validada. Queda para consulta.</td></tr>
+            <tr><td><span class="chip chip--peligro">Devuelta por rechazo</span></td><td>Administración la rechazó y volvió abierta: hay que corregirla y cerrarla de nuevo.</td></tr>
+            <tr><td><span class="chip">Cerrada</span></td><td>Cerrada sin efectivo para validar.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul>
+        <li><span class="boton">Retomar carga</span> te lleva a una caja abierta para seguir cargando. Sirve si dejaste una caja a medias.</li>
+        <li><span class="boton boton--borde">Ver detalle</span> muestra la caja completa. <span class="boton boton--borde">Ver composición</span> va directo a las ventas por medio, y <span class="boton boton--borde">Ver historial</span>, a la bitácora: apertura, cada carga, correcciones, cierre y validación.</li>
+      </ul>
+    </section>
+
+    <section id="varios-locales">
+      <h2><span class="n">12</span>Si trabajás en más de un local</h2>
+      <p>Normalmente abrís caja <b>solo en tu local</b>: en «Sucursal» aparece ese y ningún otro. Así ninguna caja queda cargada en un local equivocado.</p>
+      <p>Si cubrís más de un local, o te pasaron de uno a otro, <b>sistemas te habilita los otros</b>. Desde ese momento, al abrir caja, «Sucursal» es una lista con tus locales:</p>
+      <ol class="pasos">
+        <li><div><b>Tocá <span class="boton">Abrir caja</span></b>La lista arranca en tu local de siempre.</div></li>
+        <li><div><b>Elegí en «Sucursal» el local donde estás hoy</b>Solo aparecen los tuyos.</div></li>
+        <li><div><b>Seguí como siempre</b>Turno, fecha, efectivo inicial y <span class="boton">Abrir caja</span>.</div></li>
+      </ol>
+      <div class="nota nota--aviso"><span class="nota__titulo">Ojo</span><p>Mirá bien el local <b>antes</b> de abrir. Una caja abierta en el local equivocado no la podés cambiar vos: hay que pedirle a administración que la corrija.</p></div>
+      <div class="nota nota--gris"><span class="nota__titulo">Recordá</span><p>Son los mismos locales en los que fichás la asistencia. Y al cargar un <a href="#deuda">gasto como deuda</a> te aparece «Sucursal de la deuda»: viene con el local de la caja que tenés abierta. Revisá que sea el local para el que es el gasto.</p></div>
+    </section>
+
+    <section id="no-podes">
+      <h2><span class="n">13</span>Lo que no podés hacer</h2>
+      <p>No es desconfianza: es para que cada caja quede clara y nadie tenga que explicar un número que no cargó.</p>
+      <div class="dos">
+        <div class="tarjeta tarjeta--no">
+          <h4>Desde tu usuario, no</h4>
+          <ul>
+            <li>Ver o cargar la caja de otro cajero.</li>
+            <li>Abrir una caja a nombre de otra persona.</li>
+            <li>Abrir caja en un local que no tenés habilitado.</li>
+            <li>Cargar algo en una caja que ya cerraste, o reabrirla.</li>
+            <li>Editar o eliminar un movimiento ya cargado.</li>
+            <li>Cambiar el efectivo inicial, el turno o la fecha de una caja.</li>
+            <li>Validar el efectivo de una caja.</li>
+            <li>Abrir una caja con fecha de un mes que tesorería ya cerró.</li>
+            <li>Entrar a Tesorería o a la configuración.</li>
+          </ul>
+        </div>
+        <div class="tarjeta">
+          <h4>Lo hace administración</h4>
+          <ul>
+            <li>Corregir el monto o el rubro de un movimiento, o eliminarlo. Siempre con motivo.</li>
+            <li>Corregir el efectivo que declaraste al cerrar, si contaste mal.</li>
+            <li>Devolverte una caja cerrada, rechazando la validación.</li>
+            <li>Editar el local, el turno, la fecha o el efectivo inicial de una caja.</li>
+            <li>Cargar un ingreso que no es una venta («Cobro en efectivo»).</li>
+            <li>Cargar proveedores, rubros y medios de ingreso.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="nota"><span class="nota__titulo">Permisos que te pueden dar</span><p>Sistemas puede habilitarle a un cajero, de a uno, tres permisos: <b>corregir movimientos de una caja abierta</b>, <b>eliminar movimientos</b> y <b>cargar una deuda en una caja ya cerrada</b>. Si te los dieron, en <b>Ver detalle completo</b> te aparecen los botones <span class="boton boton--borde">Editar</span> y <span class="boton boton--borde">Eliminar</span> al lado de cada movimiento, y en una caja cerrada, <span class="boton boton--borde">Cargar deuda</span>. Siempre te pide el motivo.</p></div>
+    </section>
+
+    <section id="faq">
+      <h2><span class="n">14</span>Preguntas frecuentes</h2>
+      <details class="faq" id="p-cargue-mal-un-monto-en-la-caja"><summary>Cargué mal un monto. ¿Cómo lo arreglo?</summary><div><p>Avisale a administración qué movimiento es y cuál era el monto correcto: ellos lo corrigen o lo eliminan, y queda anotado el motivo. Vos no lo podés cambiar, salvo que te hayan dado el permiso para corregir movimientos: en ese caso el botón <b>Editar</b> está en <b>Ver detalle completo</b>, al lado del movimiento.</p><p>No lo «compenses» cargando otro movimiento al revés: ensucia la caja y después nadie entiende qué pasó.</p></div></details>
+      <details class="faq" id="p-toque-dos-veces-el-boton-de-guardar"><summary>Toqué dos veces el botón de guardar. ¿Se cargó dos veces?</summary><div><p>No. Si el mismo formulario se envía dos veces (doble clic, o se colgó internet y lo reintentaste), el sistema lo reconoce y guarda uno solo. Si en cambio entrás de nuevo al formulario y cargás lo mismo otra vez, ahí sí son dos movimientos.</p></div></details>
+      <details class="faq" id="p-como-cargo-un-retiro-de-efectivo"><summary>¿Cómo cargo un retiro de efectivo?</summary><div><p>En la caja no existe la carga de «retiro». El efectivo sale con un egreso operativo (un gasto), con un traspaso a otra caja tuya o con el cierre. Si alguien se lleva plata antes del cierre, preguntale a administración cómo lo quieren registrar.</p></div></details>
+      <details class="faq" id="p-el-efectivo-en-caja-no-coincide-con-lo-que-tengo"><summary>El «Efectivo en caja» no coincide con lo que tengo. ¿Qué hago?</summary><div><p>Antes de cerrar, revisá en <b>Ultimos movimientos</b>: una venta en efectivo que quedó sin cargar, un egreso que faltó, una venta con tarjeta cargada como efectivo (o al revés) o un monto con un cero de más. Si no lo encontrás, cerrá con lo que contaste de verdad: la diferencia queda registrada.</p></div></details>
+      <details class="faq" id="p-cerre-la-caja-y-me-falto-cargar-algo"><summary>Cerré la caja y me faltó cargar algo. ¿Se puede reabrir?</summary><div><p>Vos no. Avisale a administración: si todavía no validaron el efectivo, pueden rechazar la validación y la caja te vuelve abierta para que cargues lo que falta y cierres de nuevo.</p></div></details>
+      <details class="faq" id="p-conte-mal-el-efectivo-al-cerrar"><summary>Conté mal el efectivo al cerrar. ¿Qué hago?</summary><div><p>Avisale a administración cuanto antes. Mientras la caja esté pendiente de validación pueden corregir el efectivo declarado, con motivo, o devolverte la caja para que la cierres de nuevo.</p></div></details>
+      <details class="faq" id="p-las-ventas-con-tarjeta-suman-al-efectivo"><summary>¿Las ventas con tarjeta o QR suman al efectivo de la caja?</summary><div><p>No. Se cargan para que figuren en las ventas del turno, pero no cambian el <b>Efectivo en caja</b>. Solo el medio <b>Efectivo</b> suma a la plata que vas a contar.</p></div></details>
+      <details class="faq" id="p-egreso-o-gasto-como-deuda"><summary>¿Cuándo es egreso y cuándo gasto como deuda?</summary><div><p>Si lo pagaste con plata de la caja, es un <b>egreso operativo</b> y baja tu efectivo. Si llegó la mercadería o la factura y no la pagaste con la caja, es un <b>gasto como deuda</b>: no toca tu efectivo y lo paga tesorería.</p></div></details>
+      <details class="faq" id="p-puedo-tener-dos-cajas-abiertas"><summary>¿Puedo tener dos cajas abiertas a la vez?</summary><div><p>Sí, mientras no sean del mismo turno, local y fecha: por ejemplo, la de la mañana y la de la tarde. Con más de una caja abierta, <b>Caja</b> te muestra la lista para que elijas en cuál vas a cargar. Fijate siempre arriba en qué caja estás.</p></div></details>
+      <details class="faq" id="p-me-olvide-de-cerrar-la-caja-de-ayer"><summary>Me olvidé de cerrar la caja de ayer. ¿Qué hago?</summary><div><p>La caja sigue abierta hasta que la cerrás: entrá a <b>Seguimiento</b>, tocá <b>Retomar carga</b>, revisá que esté todo y cerrala. Queda con la fecha operativa con la que la abriste, no con la de hoy.</p></div></details>
+      <details class="faq" id="p-quien-ve-mi-caja"><summary>¿Quién ve mi caja?</summary><div><p>Vos y administración. Otro cajero no la ve, aunque sea del mismo local.</p></div></details>
+      <details class="faq" id="p-puedo-usar-la-caja-desde-el-celular"><summary>¿Puedo usar la caja desde el celular?</summary><div><p>Sí. En el celular el menú está plegado (tocá <b>Menú</b>) y los botones para cargar quedan arriba, debajo del nombre de la caja.</p></div></details>
+    </section>
+
+    <section id="ejemplo">
+      <h2><span class="n">15</span>Un turno de ejemplo</h2>
+      <p class="chico">Un ejemplo, con nombres y montos inventados.</p>
+      <div class="dia">
+        <div><time>07:50</time><div><p>María llega al Local Centro, cuenta el cambio y toca <span class="boton">Abrir caja</span>: Turno Mañana, efectivo inicial <span class="cifra">$ 15.000,00</span>.</p></div></div>
+        <div><time>10:30</time><div><p>Llega el pedido de un proveedor con su factura. No se paga en el momento: María lo carga como <b>Gasto como deuda</b>. El efectivo no cambia.</p></div></div>
+        <div><time>11:15</time><div><p>Paga un flete con plata de la caja: <b>Egreso operativo</b>, rubro Fletes, <span class="cifra">$ 12.500,00</span>.</p></div></div>
+        <div><time>13:40</time><div><p>Carga las ventas del turno con <b>Registrar venta</b>: Efectivo <span class="cifra">$ 149.800,00</span>, Tarjeta (POS) <span class="cifra">$ 64.000,00</span> y QR / MercadoPago <span class="cifra">$ 32.500,00</span>.</p></div></div>
+        <div><time>13:50</time><div><p>La pantalla dice Efectivo en caja <span class="cifra">$ 152.300,00</span>. María cuenta <span class="cifra">$ 152.000,00</span>, lo escribe en «Saldo fisico» y ve la diferencia de <span class="cifra">$ -300,00</span>, dentro del rango automático.</p></div></div>
+        <div><time>13:55</time><div><p>Toca <span class="boton">Cerrar caja</span>. La caja queda <span class="chip chip--aviso">Pendiente de validación</span> y María entrega el efectivo.</p></div></div>
+        <div><time>Más tarde</time><div><p>Administración recibe la plata, la cuenta y la valida. La caja pasa a <span class="chip chip--ok">Efectivo validado</span>.</p></div></div>
+      </div>
+    </section>
+
+    <section id="problemas">
+      <h2><span class="n">16</span>Si algo falla</h2>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Qué pasa</th><th>Por qué</th><th>Qué hacer</th></tr></thead>
+          <tbody>
+            <tr><td class="k">No aparece «Abrir caja» en el menú</td><td>Tu usuario no tiene permiso para operar caja.</td><td>Pedíselo a <b>sistemas</b>.</td></tr>
+            <tr><td class="k">En «Sucursal» no está el local donde estoy</td><td>No lo tenés habilitado.</td><td>Pedile a <b>sistemas</b> que te lo agregue como otro local donde trabajás.</td></tr>
+            <tr><td class="k">«Ya existe una caja abierta para ese usuario en este turno, sucursal y fecha»</td><td>Ya abriste esa caja.</td><td>Entrá a <b>Caja</b> o a <b>Seguimiento</b> y seguí cargando en la que está abierta.</td></tr>
+            <tr><td class="k">«El mes de tesoreria de esa fecha ya esta cerrado»</td><td>La fecha operativa cae en un mes que tesorería ya cerró.</td><td>Revisá la fecha. Si de verdad es de ese mes, avisale a administración.</td></tr>
+            <tr><td class="k">«La caja esta cerrada»</td><td>Quisiste cargar algo en una caja que ya cerraste.</td><td>Abrí la caja del turno que corresponde, o avisale a administración si faltó cargar algo.</td></tr>
+            <tr><td class="k">«El monto supera el saldo disponible de la caja origen»</td><td>El traspaso es mayor que el efectivo de esa caja.</td><td>Revisá el monto, o cargá primero las ventas en efectivo que falten.</td></tr>
+            <tr><td class="k">«La diferencia supera 10.000 y requiere justificacion»</td><td>Lo que contaste está lejos de lo esperado.</td><td>Revisá los movimientos. Si igual no coincide, escribí en «Justificacion» qué pasó y cerrá.</td></tr>
+            <tr><td class="k">El «Efectivo en caja» da negativo</td><td>Hay un egreso o un traspaso mayor que la plata que entró, o falta cargar ventas en efectivo.</td><td>Cargá lo que falte. Si un monto está mal, avisale a administración.</td></tr>
+            <tr><td class="k">No encuentro el proveedor o el rubro</td><td>No está cargado, o está desactivado.</td><td>Pedile a administración que lo cargue.</td></tr>
+            <tr><td class="k">Sale un cartel de error al guardar</td><td>Se cortó internet o hubo un problema.</td><td>Esperá un momento y volvé a tocar el botón: el mismo envío no se carga dos veces.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="nota nota--ok"><span class="nota__titulo">Tranquila</span><p>Ante cualquier error, avisale a administración con el número de caja, qué cargaste y a qué hora. Nada se borra y todo se corrige con motivo.</p></div>
+    </section>
+  </main>
+</div>
+
+<footer class="manual-pie">
+  <div class="pie"><span>Gerayse · {{ guia.titulo }}</span><span>Actualizada el {{ guia.actualizada }}</span></div>
+</footer>
+{% endblock %}

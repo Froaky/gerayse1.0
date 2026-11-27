@@ -38,6 +38,48 @@ Last updated: 2026-10-21
 - La hoja de la marca suma `.modulo`, `.modulo__fila`, `.pantalla`, `.novedades` y `.enlace`.
 - Tests: `ayuda.tests` (19) + `ayuda.tests_sitio` (16).
 
+### Guias de caja (cajeros) y de tesoreria (administracion) en /docs/ (2026-11-27)
+
+- Fase 2 de `/docs/`: dos guias nuevas, escritas contra el codigo actual pantalla por pantalla
+  (vistas, forms, servicios, permisos y templates), no contra los manuales viejos.
+  `ayuda/templates/ayuda/guias/caja-cajeros.html` (16 secciones, 12 preguntas) y
+  `tesoreria-administracion.html` (16 secciones, 16 preguntas). Registradas en `GUIAS` (orden:
+  caja, tesoreria, asistencia) y descripciones de `MODULOS` de caja y tesoreria ajustadas.
+- Solo documentacion: ninguna pantalla ni regla de negocio cambio. Sin modelos ni migraciones.
+- Decisiones de redaccion: los textos de pantalla se citan TAL CUAL (sin tildes donde el sistema
+  no las tiene: "Semaforo operativo", "Completar imputacion"), para que el usuario los encuentre.
+  La boveda se llama "caja fuerte" y se aclara que en el menu es "Efectivo central". Usan las
+  capturas reales (`{% captura %}`): tablero, deudas, disponibilidades, reportes y validaciones
+  en tesoreria, y la caja en celular en la de cajeros. En las capturas armadas a mano, los
+  importes de millones van como tabla, no como `.kpis`: en 375 px los `.kpi` cortan la cifra.
+- Lo que las guias dicen porque el codigo es asi (revisar si cambia alguna pantalla):
+  - En la caja NO existe la carga de "retiro": el efectivo sale por egreso, traspaso o cierre.
+  - "Acreditaciones de Tarjeta" (`/tesoreria/acreditaciones/`) y "Arqueos" (`/tesoreria/arqueos/`)
+    no tienen enlace en ningun menu: la guia da la direccion.
+  - "Conciliacion" es solo de tarjetas (venta -> lote POS -> acreditado) y solo totales; no hay
+    importacion del extracto en pantalla (es el comando `importar_planillas_tesoreria`).
+  - Proveedor interno, local propio, claves de reparto y reabrir un mes: sin pantalla (sistemas).
+  - El cierre de mes bloquea cajas y anulaciones de caja fuerte, pero tesoreria deja cargar
+    banco, caja fuerte y pagos con fecha de un mes cerrado (la foto no se recalcula).
+- Posibles bugs vistos al relevar, NO tocados (los dos primeros confirmados leyendo el codigo;
+  el resto sale del relevamiento y falta verlo en la app):
+  - Detalle de proveedor: "Activar/Desactivar" es un link GET a una vista solo POST (405).
+  - Pago por proveedor: el tilde "Son facturas distintas" esta fuera del `<form>`
+    (`supplier_payment_batch.html`), asi que no viaja y el aviso se repite.
+  - "Editar" se ofrece en deudas Parciales y guardar siempre falla (tiene pagos).
+  - Saldo inicial bancario: "corrige" no funciona con la misma cuenta y fecha (lo frena el form).
+  - Conciliacion: las ventas con tarjeta no se filtran por cuenta, empresa ni sucursal.
+  - Dashboard: el texto chico de "Pendiente de acreditacion" dice lo contrario del calculo.
+  - Egreso de tesoreria con origen banco: no se puede anular desde ninguna pantalla.
+  - El boton de alta de las listas genericas siempre dice "Nuevo" (ignora el texto de la vista).
+  - Nombres distintos para lo mismo: "Registrar venta" abre "Registrar ingreso operativo";
+    "Egreso operativo" -> "Egreso por rubro"; "Traspaso de fondos" -> "Arrastre entre cajas".
+- Tests: `ayuda.tests` (20; 1 nuevo: las dos guias y sus preguntas estan en el buscador). Suite
+  completa 1604 OK (9 skipped). Revisado en navegador a 1366 px y 375 px, sin scroll horizontal.
+- Pendiente: sumar caja y tesoreria a `ayuda/pantallas.py` (el chip "Ayuda" de esas pantallas
+  sigue yendo a la portada; `quien_mira` hoy decide por permisos de asistencia) y la novedad en
+  `ayuda/novedades.py` cuando esto pase a `main`.
+
 ### Guias de uso publicas en /docs/ (2026-11-27)
 
 - Pedido de Mateo: juntar los manuales en una pagina de docs "para que se saquen dudas" y que sirva
@@ -63,8 +105,9 @@ Last updated: 2026-10-21
 - Enlaces: chip "Ayuda" (abre en otra pestaña) en los menus de `cashops/layout.html` y
   `treasury/layout.html`, y "Guias de uso" en la landing.
 - Publico: ejemplos con datos inventados. `ayuda/tests.py` falla si una pagina nombra a un cliente.
-- Pendiente (fase 2): guias de caja (cajeros) y de tesoreria/administracion, reescritas contra el
-  codigo actual. `MANUAL_USUARIO.md` (mayo) y el manual de julio del traspaso estan desactualizados.
+- Fase 2 (guias de caja para cajeros y de tesoreria para administracion): hecha el mismo dia, ver
+  la entrada de arriba. `MANUAL_USUARIO.md` (mayo) y el manual de julio del traspaso siguen
+  desactualizados: no usarlos como fuente.
 - Tests: `ayuda.tests` (19).
 
 ### Venta interna: las facturas del proveedor interno son ventas de su local (2026-11-16)
