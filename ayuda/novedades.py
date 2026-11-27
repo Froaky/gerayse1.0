@@ -86,8 +86,8 @@ NOVEDADES = [
         "Un cajero puede abrir caja en más de un local",
         "A un cajero fijo se le pueden tildar otros locales donde trabaja. Abre caja y ficha "
         "asistencia en cualquiera de ellos, y al abrir elige en cuál está.",
-        "asistencia-administracion",
-        "permisos",
+        "caja-cajeros",
+        "varios-locales",
     ),
     Novedad(
         date(2026, 11, 5),
@@ -96,6 +96,8 @@ NOVEDADES = [
         "En Reportes hay una pantalla con todo lo que salió en efectivo, de la caja fuerte y de "
         "las cajas de los locales, operación por operación. Se filtra por fecha, sucursal y "
         "rubro, y se baja a Excel con una columna para ir tildando lo conciliado.",
+        "tesoreria-administracion",
+        "reportes",
     ),
     Novedad(
         date(2026, 11, 5),
@@ -104,6 +106,8 @@ NOVEDADES = [
         "Un egreso de tesorería o un débito del banco se puede repartir entre sucursales con una "
         "clave de reparto, que dice qué porcentaje le toca a cada una. El sistema registra la "
         "parte de cada sucursal.",
+        "tesoreria-administracion",
+        "bancos",
     ),
     Novedad(
         date(2026, 10, 27),
@@ -136,6 +140,8 @@ NOVEDADES = [
         "Reportes en PDF",
         "La situación económica, la situación financiera y el desglose de deudas se bajan en "
         "PDF, por empresa, por sucursal o en general.",
+        "tesoreria-administracion",
+        "reportes",
     ),
 ]
 

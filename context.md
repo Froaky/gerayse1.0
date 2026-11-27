@@ -35,9 +35,12 @@ Last updated: 2026-10-21
   novedad. Sin nombres de clientes (lo cubre el test de paginas publicas).
 - Ayuda de cada pantalla (`ayuda/pantallas.py`, tag `{% ayuda_de_esta_pantalla %}` en los dos
   layouts): el chip "Ayuda" del menu lleva a la seccion de la guia de la pantalla abierta, segun
-  quien mira (administracion, encargado o cajero). Sin mapeo, a la portada. Hoy cubre asistencia;
-  un test exige que toda URL de `asistencia/urls.py` este en el mapa. Caja y tesoreria se suman
-  cuando esten sus guias. El texto del chip no cambia (en PC el menu queda igual).
+  quien mira (administracion, encargado o cajero). Sin mapeo, a la portada. Cubre asistencia,
+  caja y tesoreria: en Caja, el cajero va a `caja-cajeros` y quien ve tesoreria o valida efectivo
+  a `tesoreria-administracion#cajas`. Las pantallas de configuracion de Caja (rubros, limites,
+  sucursales, turnos, medios de ingreso) no tienen guia y estan en `SIN_AYUDA`. Un test exige
+  que toda URL de `asistencia`, `cashops` y `treasury` este en el mapa o en `SIN_AYUDA`. El
+  texto del chip no cambia (en PC el menu queda igual).
 - En las guias, cada seccion y cada pregunta tiene "Copiar enlace" (lo agrega el script de
   `base.html`; sirve para mandar por WhatsApp el enlace exacto a una respuesta).
 - Vista previa del enlace: etiquetas `og:*` con titulo y descripcion por pagina e imagen

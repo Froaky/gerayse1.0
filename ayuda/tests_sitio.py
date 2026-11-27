@@ -4,7 +4,8 @@ Riesgos que cubre:
 - que una captura de la portada apunte a un archivo que no existe, o que su tamaño
   salga con separador de miles ("1.600") y el navegador reserve un alto disparatado;
 - que una novedad o la ayuda de una pantalla lleve a una sección que no existe;
-- que se sume una pantalla de asistencia sin decir a qué parte de la guía lleva su ayuda;
+- que se sume una pantalla de asistencia, caja o tesorería sin decir a qué parte de qué guía
+  lleva su ayuda, o que quede en el mapa una pantalla que ya no existe;
 - que el botón «Ayuda» mande al encargado o al cajero a la guía de administración;
 - que una guía nueva se llame como una página fija del sitio (`novedades`, `buscar`);
 - que las novedades nombren a un cliente o queden desordenadas;
@@ -20,14 +21,16 @@ from django.test import TestCase
 from django.urls import get_resolver, reverse
 
 from asistencia import urls as asistencia_urls
+from cashops import urls as cashops_urls
 from cashops.models import Empresa
 from users.models import PermissionModule, Role, UserPermission
 
 from .capturas import CAPTURAS
 from .guias import GUIAS, MODULOS, guia_por_slug
 from .novedades import NOVEDADES, por_mes, ultimas
-from .pantallas import AYUDA_POR_PANTALLA, ayuda_de_la_pantalla
+from .pantallas import AYUDA_POR_PANTALLA, SIN_AYUDA, ayuda_de_la_pantalla
 from .tests import NOMBRES_REALES
+from treasury import urls as treasury_urls
 from .views import ROLES
 
 
@@ -159,9 +162,16 @@ class AyudaDeCadaPantallaTests(TestCase):
                     if ancla:
                         self.assertIn(ancla, secciones[guia])
 
-    def test_toda_pantalla_de_asistencia_dice_adonde_lleva_su_ayuda(self):
-        for patron in asistencia_urls.urlpatterns:
-            self.assertIn(f"asistencia:{patron.name}", AYUDA_POR_PANTALLA)
+    def test_toda_pantalla_dice_adonde_lleva_su_ayuda_o_que_no_tiene(self):
+        pantallas = set()
+        for modulo in (asistencia_urls, cashops_urls, treasury_urls):
+            pantallas |= {f"{modulo.app_name}:{patron.name}" for patron in modulo.urlpatterns}
+        for pantalla in sorted(pantallas):
+            with self.subTest(pantalla=pantalla):
+                self.assertTrue(pantalla in AYUDA_POR_PANTALLA or pantalla in SIN_AYUDA)
+        # Ni repetidas ni de pantallas que ya no existen.
+        self.assertEqual(set(AYUDA_POR_PANTALLA) & SIN_AYUDA, set())
+        self.assertEqual((set(AYUDA_POR_PANTALLA) | SIN_AYUDA) - pantallas, set())
 
     def test_cada_uno_va_a_su_guia(self):
         casos = [
@@ -172,8 +182,17 @@ class AyudaDeCadaPantallaTests(TestCase):
             ("asistencia:inicio", self.cajero, "/docs/asistencia-cajeros/"),
             # Una pantalla solo de administración, vista por otro: a la portada.
             ("asistencia:excel", self.cajero, "/docs/"),
-            # Un módulo que todavía no tiene su ayuda por pantalla.
-            ("treasury:dashboard", self.administracion, "/docs/"),
+            # En Caja, el cajero va a la guía de caja y la administración a la de tesorería.
+            ("cashops:dashboard", self.cajero, "/docs/caja-cajeros/#pantalla"),
+            ("cashops:dashboard", self.encargado, "/docs/caja-cajeros/#pantalla"),
+            ("cashops:dashboard", self.administracion, "/docs/tesoreria-administracion/#cajas"),
+            ("cashops:box_close", self.cajero, "/docs/caja-cajeros/#cierre"),
+            ("cashops:box_close", self.administracion, "/docs/caja-cajeros/#cierre"),
+            ("cashops:box_validation_queue", self.administracion, "/docs/tesoreria-administracion/#cajas"),
+            ("treasury:dashboard", self.administracion, "/docs/tesoreria-administracion/#inicio"),
+            ("treasury:bank_movements_pay_debt", self.administracion, "/docs/tesoreria-administracion/#pagos"),
+            # Una pantalla de configuración que ninguna guía explica, y una que no existe.
+            ("cashops:sucursal_list", self.administracion, "/docs/"),
             ("", self.administracion, "/docs/"),
         ]
         for pantalla, usuario, esperado in casos:
@@ -185,6 +204,9 @@ class AyudaDeCadaPantallaTests(TestCase):
         response = self.client.get(reverse("asistencia:por_local"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'href="/docs/asistencia-administracion/#por-local"')
+        response = self.client.get(reverse("treasury:cuentas_por_pagar_list"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'href="/docs/tesoreria-administracion/#deudas"')
 
 
 class VistaPreviaDelEnlaceTests(TestCase):
