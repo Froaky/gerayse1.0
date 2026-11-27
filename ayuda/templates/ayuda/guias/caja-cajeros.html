@@ -83,21 +83,7 @@
         <li><div><b>Contá la plata y cargá el «Efectivo inicial (caja fisica)»</b>Es el cambio con el que arranca la caja: solo billetes y monedas. Si arranca vacía, poné 0.</div></li>
         <li><div><b>Tocá <span class="boton">Abrir caja</span></b>Aparece el aviso «Caja abierta» con el turno, la fecha y el local, y quedás en la pantalla de tu caja.</div></li>
       </ol>
-      <div class="captura">
-        <div class="captura__barra"><span><b>Abrir caja</b></span><span>Selecciona el turno, sucursal y fecha para la apertura.</span></div>
-        <div class="captura__cuerpo">
-          <table>
-            <tbody>
-              <tr><td class="k">Responsable</td><td>María López</td></tr>
-              <tr><td class="k">Sucursal</td><td>CEN - Local Centro</td></tr>
-              <tr><td class="k">Turno</td><td>Turno Mañana</td></tr>
-              <tr><td class="k">Fecha operativa</td><td class="cifra">27/11/2026</td></tr>
-              <tr><td class="k">Efectivo inicial (caja fisica)</td><td class="cifra">$ 15.000,00</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <p class="leyenda">El formulario para abrir la caja. Datos inventados.</p>
+      {% captura "caja-abrir" "El formulario para abrir la caja: el responsable y el local ya vienen puestos." %}
       <div class="nota nota--aviso"><span class="nota__titulo">Ojo</span><p>La <b>fecha operativa</b> es el día al que pertenece la caja, no la hora en que la cargás. Si estás cargando una caja de ayer, poné la fecha de ayer. No podés tener dos cajas abiertas con el mismo turno, local y fecha.</p></div>
     </section>
 
@@ -212,20 +198,7 @@
         <li><div><b>Escribí lo que contaste en «Saldo fisico»</b>Mientras escribís, abajo aparece la <b>Previsualizacion del cierre</b> con la diferencia.</div></li>
         <li><div><b>Tocá <span class="boton">Cerrar caja</span></b>Sale el aviso «Caja cerrada» y la caja queda esperando que administración valide el efectivo.</div></li>
       </ol>
-      <div class="captura">
-        <div class="captura__barra"><span><b>Previsualizacion del cierre</b></span><span>Cerrar caja</span></div>
-        <div class="captura__cuerpo">
-          <table>
-            <tbody>
-              <tr><td class="k">Saldo esperado</td><td class="cifra">$ 152.300,00</td></tr>
-              <tr><td class="k">Saldo fisico</td><td class="cifra">$ 152.000,00</td></tr>
-              <tr><td class="k">Diferencia</td><td class="cifra">$ -300,00</td></tr>
-            </tbody>
-          </table>
-          <p><b>Diferencia dentro del rango automatico.</b> Se registrara el ajuste de cierre.</p>
-        </div>
-      </div>
-      <p class="leyenda">Lo que ves antes de confirmar el cierre. Datos inventados.</p>
+      {% captura "caja-cerrar" "Antes de confirmar el cierre: el saldo esperado, lo que contaste y la diferencia." %}
       <h3>Qué pasa con la diferencia</h3>
       <div class="tabla-scroll">
         <table>
@@ -254,6 +227,7 @@
           <p>La caja <b>vuelve abierta a tu nombre</b> y en tu pantalla aparece un cartel rojo, «Validación de efectivo rechazada», con el motivo que escribió administración, quién la rechazó y cuándo.</p>
         </div>
       </div>
+      {% captura "caja-rechazada" "Una caja devuelta: el cartel con el motivo, quién la rechazó y cuándo." %}
       <h3>Qué hacer con una caja rechazada</h3>
       <ol class="pasos">
         <li><div><b>Leé el motivo</b>Está en el cartel rojo, arriba de tu caja. En Seguimiento la caja figura como <span class="chip chip--peligro">Devuelta por rechazo</span>.</div></li>
@@ -266,6 +240,7 @@
     <section id="seguimiento">
       <h2><span class="n">11</span>Tus cajas anteriores</h2>
       <p>En <b>Seguimiento</b> están todas tus cajas, abiertas y cerradas. Podés filtrar por <b>Estado</b> (Todas, Abiertas, Cerradas) y por fecha operativa.</p>
+      {% captura "caja-seguimiento" "Seguimiento: una caja devuelta por rechazo, con «Retomar carga», y otra con el efectivo validado." %}
       <div class="tabla-scroll">
         <table>
           <thead><tr><th>Estado</th><th>Qué significa</th></tr></thead>

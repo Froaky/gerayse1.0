@@ -56,9 +56,12 @@ Last updated: 2026-10-21
 - Decisiones de redaccion: los textos de pantalla se citan TAL CUAL (sin tildes donde el sistema
   no las tiene: "Semaforo operativo", "Completar imputacion"), para que el usuario los encuentre.
   La boveda se llama "caja fuerte" y se aclara que en el menu es "Efectivo central". Usan las
-  capturas reales (`{% captura %}`): tablero, deudas, disponibilidades, reportes y validaciones
-  en tesoreria, y la caja en celular en la de cajeros. En las capturas armadas a mano, los
-  importes de millones van como tabla, no como `.kpis`: en 375 px los `.kpi` cortan la cifra.
+  capturas reales (`{% captura %}`), 13 en total. Tesoreria: tablero, validaciones, deudas,
+  pago por proveedor, pagar con una transferencia, bancos, caja fuerte, disponibilidades y
+  reportes. Cajeros: abrir, caja en celular, cerrar, rechazada y seguimiento. Si cambia una de
+  esas pantallas, se vuelve a sacar su captura. Queda una sola captura armada a mano (la caja
+  abierta, en cajeros), con `.kpis`. OJO: en 375 px un `.kpi` corta las cifras de millones;
+  en una captura armada a mano, importes asi van en una tabla.
 - Lo que las guias dicen porque el codigo es asi (revisar si cambia alguna pantalla):
   - En la caja NO existe la carga de "retiro": el efectivo sale por egreso, traspaso o cierre.
   - "Acreditaciones de Tarjeta" (`/tesoreria/acreditaciones/`) y "Arqueos" (`/tesoreria/arqueos/`)

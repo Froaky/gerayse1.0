@@ -306,6 +306,7 @@
         <li><div><b>Tildá las facturas</b>El «Importe a pagar» viene con el saldo completo. Si pagás una parte, cambialo.</div></li>
         <li><div><b>Tocá <span class="boton">Registrar pagos</span></b>Se registra <b>un pago por factura</b>, así cada una se sigue por separado. Es todo o nada: si una falla, no se paga ninguna.</div></li>
       </ol>
+      {% captura "tesoreria-pago-proveedor" "Pagar por proveedor: arriba los datos del pago y abajo las facturas impagas para tildar." %}
       <div class="nota nota--gris"><span class="nota__titulo">Recordá</span><p>Por este camino, una transferencia genera <b>un débito bancario por cada factura</b>. Si en el banco fue un solo movimiento por el total, conviene el camino siguiente: queda igual que en el resumen.</p></div>
 
       <h3>Una transferencia que cubre varias facturas</h3>
@@ -316,6 +317,7 @@
         <li><div><b>Tildá «Pagar esta factura» y revisá el «Importe a asignar»</b>Viene con el saldo de la factura o, si es menos, con lo que le queda a la transferencia.</div></li>
         <li><div><b>Tocá <span class="boton">Pagar las facturas marcadas</span></b>No se crea ningún débito nuevo. Si sobra, la próxima vez el botón dice <b>Asignar el resto a otra deuda</b>.</div></li>
       </ol>
+      {% captura "tesoreria-pagar-transferencia" "Una transferencia sin asignar: lo que queda por repartir y las facturas impagas del proveedor." %}
       <div class="nota nota--aviso"><span class="nota__titulo">Si avisa que dos facturas parecen la misma</span><p>Pasa cuando tildás dos del mismo proveedor, local, fecha e importe. Si es la misma factura cargada dos veces, dejá una sola tildada y anulá la otra en Deudas. Si de verdad son dos, tildá «Son facturas distintas, pagar las dos igual» y enviá de nuevo.</p></div>
 
       <h3>Anular un pago</h3>
@@ -335,6 +337,7 @@
       <p>En <b>Config → Cuentas bancarias</b>. Cada cuenta tiene su <b>Empresa propietaria</b>. Con <span class="boton boton--borde">Saldos iniciales</span> cargás el punto de partida de una cuenta: fecha de referencia, saldo y motivo. Desde esa fecha, el saldo es ese importe más los créditos y menos los débitos; lo anterior deja de contar. Solo puede haber uno por cuenta y fecha.</p>
       <h3>Los movimientos</h3>
       <p>En <b>Bancos</b> está cada crédito y cada débito de las cuentas. Los débitos de los pagos que registrás aparecen solos. El resto se carga a mano, mirando el resumen del banco: <b>no hay una importación del extracto desde la pantalla</b>.</p>
+      {% captura "tesoreria-bancos" "Los movimientos de un día: arriba los totales y, primero en la lista, un débito pendiente de imputar." %}
       <ol class="pasos">
         <li><div><b>Bancos → <span class="boton">Nuevo</span></b>Se abre «Registrar Movimiento Bancario».</div></li>
         <li><div><b>Cuenta, «Tipo» y «Tipo financiero»</b>Debito o Credito, y qué es: comisión bancaria, impuestos, cheque, transferencia a terceros, retiro, acreditación u otro.</div></li>
@@ -379,6 +382,7 @@
         </table>
       </div>
       <p>El libro muestra un mes por vez, con los ingresos, los egresos y el saldo acumulado. Se filtra por año, mes y sucursal.</p>
+      {% captura "tesoreria-caja-fuerte" "El libro de la caja fuerte de un mes: ingresos desde las cajas y egresos por pagos." %}
       <h3>Registrar un gasto sin factura</h3>
       <p><span class="boton boton--borde">Registrar egreso</span> es para lo que <b>no está cargado como deuda</b>: alquileres, sueldos, impuestos, un gasto administrativo.</p>
       <ol class="pasos">
