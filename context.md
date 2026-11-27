@@ -89,9 +89,10 @@ Last updated: 2026-10-21
     "Egreso operativo" -> "Egreso por rubro"; "Traspaso de fondos" -> "Arrastre entre cajas".
 - Tests: `ayuda.tests` (20; 1 nuevo: las dos guias y sus preguntas estan en el buscador). Suite
   completa 1604 OK (9 skipped). Revisado en navegador a 1366 px y 375 px, sin scroll horizontal.
-- Pendiente: sumar caja y tesoreria a `ayuda/pantallas.py` (el chip "Ayuda" de esas pantallas
-  sigue yendo a la portada; `quien_mira` hoy decide por permisos de asistencia) y la novedad en
-  `ayuda/novedades.py` cuando esto pase a `main`.
+- En `main` desde el 27/11/2026 (`20f85f3`, con el OK de Mateo), junto con todo lo de /docs/
+  que habia en `staging`: recorrido, novedades, capturas y ayuda de cada pantalla. Las dos
+  novedades de las guias (`ayuda/novedades.py`) y el chip "Ayuda" de las pantallas de caja y
+  tesoreria (`ayuda/pantallas.py`) los sumo la otra sesion. No queda nada pendiente de las guias.
 
 ### Guias de uso publicas en /docs/ (2026-11-27)
 
