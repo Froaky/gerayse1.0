@@ -54,6 +54,22 @@ class Novedad:
 NOVEDADES = [
     Novedad(
         date(2026, 11, 27),
+        "caja",
+        "Guía de caja para cajeros",
+        "El turno completo, paso a paso y con las pantallas: abrir la caja, cargar ventas y "
+        "gastos, traspasos, el cierre y qué hacer si te devuelven una caja rechazada.",
+        "caja-cajeros",
+    ),
+    Novedad(
+        date(2026, 11, 27),
+        "tesoreria",
+        "Guía de tesorería para la administración",
+        "Validar las cajas de los locales, proveedores y deudas, pagos, bancos, caja fuerte, "
+        "tarjetas, el cierre del mes y los reportes, con las pantallas de cada paso.",
+        "tesoreria-administracion",
+    ),
+    Novedad(
+        date(2026, 11, 27),
         GENERAL,
         "Guías de uso con buscador",
         "Las guías de uso ahora están en una sola página, abierta a cualquiera, con buscador y "
