@@ -22,6 +22,13 @@ Last updated: 2026-10-21
   `.claude/launch.json` (puerto 8010, auto-login) -> `node shot.mjs shots-docs.json` -> pasar
   los PNG de `shots/` a WebP (1600 px de ancho en PC, 640 en celular, calidad 82). Nunca desde
   una base con datos de un cliente. Si cambia una pantalla con captura, se vuelve a sacar.
+- Las 8 capturas de las guias de caja y tesoreria (abrir, cerrar, rechazada, seguimiento, pagar
+  con una transferencia, pago por proveedor, bancos, caja fuerte) salen de `shots-guias.json`,
+  despues de correr `seed_capturas_guias.py` (rechaza una caja pendiente y carga una transferencia
+  sin asignar y un debito sin imputar). Ese archivo tiene ids y una fecha fijos de la base armada
+  el 27/11/2026 (caja 460 y 461, movimiento 447, 26/11): con una base nueva hay que ajustarlos.
+  El usuario se cambia con una captura previa `?demo_as=<usuario>`, porque el parametro en la
+  misma URL deja atados los formularios que leen `request.GET`.
 - Novedades (`ayuda/novedades.py`, `/docs/novedades/` y las 3 ultimas en la portada): que cambio
   y cuando, contado para quien usa el sistema. La fecha es la del deploy a produccion
   (`gh api .../deployments`), no la del commit. Al pasar un cambio visible a `main`, se suma su

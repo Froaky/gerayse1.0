@@ -68,6 +68,46 @@ CAPTURAS = {
             1600, 470,
         ),
         Captura(
+            "caja-abrir",
+            "Formulario Abrir caja de un cajero: responsable, sucursal, turno, fecha operativa y efectivo inicial.",
+            1600, 819,
+        ),
+        Captura(
+            "caja-cerrar",
+            "Cerrar caja con el saldo físico escrito: la previsualización del cierre muestra saldo esperado, saldo físico y diferencia.",
+            1600, 989,
+        ),
+        Captura(
+            "caja-rechazada",
+            "La caja de un cajero devuelta por rechazo: cartel «Validación de efectivo rechazada» con el motivo y quién la rechazó.",
+            1600, 683,
+        ),
+        Captura(
+            "caja-seguimiento",
+            "Seguimiento de cajas de un cajero: una caja devuelta por rechazo, con el botón Retomar carga, y otra con el efectivo validado.",
+            1600, 936,
+        ),
+        Captura(
+            "tesoreria-pagar-transferencia",
+            "Pagar deudas con esta transferencia: importe de la transferencia, lo que queda por asignar y las facturas impagas del proveedor para tildar.",
+            1600, 1207,
+        ),
+        Captura(
+            "tesoreria-pago-proveedor",
+            "Pagar facturas de un proveedor: datos del pago (medio, cuenta, fecha y referencia) y sus facturas impagas, con el importe a pagar de cada una.",
+            1600, 1722,
+        ),
+        Captura(
+            "tesoreria-bancos",
+            "Movimientos bancarios de un día: totales del filtro y la lista, con un débito marcado como pendiente de imputar.",
+            1600, 771,
+        ),
+        Captura(
+            "tesoreria-caja-fuerte",
+            "Libro de efectivo central del mes: totales de ingresos y egresos y los movimientos, con pagos a proveedores e ingresos por cierre de cajas.",
+            1600, 1204,
+        ),
+        Captura(
             "asistencia-por-local",
             "Asistencia por local: cuántos están trabajando ahora y cuántos ficharon hoy, y las personas de un local con la hora desde la que trabajan.",
             1600, 633,
