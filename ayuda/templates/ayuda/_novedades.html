@@ -1,0 +1,11 @@
+<ol class="novedades">
+  {% for novedad in novedades %}
+    <li>
+      <span class="novedad__fecha"><time datetime="{{ novedad.fecha|date:'Y-m-d' }}">{{ novedad.fecha|date:"d/m/Y" }}</time><span class="rotulo">{{ novedad.modulo_nombre }}</span></span>
+      <div>
+        <b class="novedad__titulo">{{ novedad.titulo }}</b>
+        <p>{{ novedad.texto }}{% if novedad.url %} <a href="{{ novedad.url }}">Cómo se usa</a>{% endif %}</p>
+      </div>
+    </li>
+  {% endfor %}
+</ol>

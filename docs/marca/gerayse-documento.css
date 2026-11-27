@@ -490,3 +490,53 @@ mark { background: var(--lavado); color: inherit; padding: 0 0.1em; border-radiu
 @media screen {
   .sitio ~ .masthead .marca-linea { display: none; }
 }
+
+/* Recorrido por módulo de la portada: el texto a un lado y las pantallas al otro. */
+.modulo {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 1.2em 2.4em; align-items: start;
+  padding: 1.8em 0; border-top: 1px solid var(--line);
+  scroll-margin-top: 12px;
+}
+.modulo__texto h3 { font-size: 1.3em; margin: 0 0 0.5em; }
+.modulo__guias { margin: 1em 0 0; }
+.modulo__pantallas { display: grid; gap: 1.1em; min-width: 0; }
+/* Una fila de pantallas a todo el ancho del módulo, de a dos. */
+.modulo__fila { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1em 1.4em; align-items: start; }
+@media (max-width: 900px) { .modulo, .modulo__fila { grid-template-columns: 1fr; } }
+
+/* Una pantalla del sistema (captura real, con datos inventados) y su leyenda. */
+.pantalla { margin: 0; min-width: 0; }
+.pantalla .captura { display: block; margin: 0; }
+.pantalla img { height: auto; }
+.pantalla .leyenda { margin: 0.45em 0 0; }
+.pantalla--celular { max-width: 15rem; margin-top: 1.4em; }
+a.captura:hover, a.captura:focus-visible { border-color: var(--green); }
+
+/* Novedades: qué cambió y cuándo. */
+.novedades { list-style: none; padding: 0; margin: 0.6em 0 1em; max-width: 54rem; }
+.novedades li {
+  margin: 0; padding: 0.9em 0; border-bottom: 1px solid var(--line);
+  display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 0.2em 1.4em;
+}
+.novedades li:first-child { border-top: 1px solid var(--line); }
+.novedad__fecha { display: grid; gap: 0.3em; align-content: start; padding-top: 0.15em; font-family: var(--mono); font-size: 0.86em; color: var(--text-soft); }
+.novedad__fecha .rotulo { font-family: var(--sans); }
+.novedad__titulo { display: block; color: var(--ink); margin-bottom: 0.2em; }
+.novedades p { margin: 0; color: var(--text-soft); }
+@media (max-width: 640px) {
+  .novedades li { grid-template-columns: 1fr; }
+  .novedad__fecha { display: flex; flex-wrap: wrap; gap: 0.2em 0.9em; align-items: baseline; }
+}
+
+/* Copiar el enlace de una sección o de una pregunta (lo agrega el script de la página). */
+.enlace {
+  font: inherit; font-family: var(--sans); font-size: 0.74rem; font-weight: 500; letter-spacing: 0;
+  color: var(--muted); background: none; border: 1px solid var(--line); border-radius: 999px;
+  padding: 0.15em 0.7em; margin-left: 0.8em; cursor: pointer; vertical-align: middle; white-space: nowrap;
+}
+.enlace:hover, .enlace:focus-visible { color: var(--ink); border-color: var(--line-strong); }
+.enlace.copiado { color: var(--ok); border-color: var(--ok-line); background: var(--ok-bg); }
+.enlace-de-pregunta { margin: 0.8em 0 0; }
+.enlace-de-pregunta .enlace { margin-left: 0; }
+@media print { .enlace, .enlace-de-pregunta { display: none; } }

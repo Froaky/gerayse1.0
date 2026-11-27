@@ -6,6 +6,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block titulo %}Guías de uso{% endblock %} | Gerayse</title>
 <meta name="description" content="{% block descripcion %}Qué hace Gerayse y cómo se usa: guías para la administración, los encargados y los cajeros.{% endblock %}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gerayse">
+<meta property="og:locale" content="es_AR">
+<meta property="og:title" content="{{ titulo_de_vista_previa|default:"Qué hace Gerayse y cómo se usa" }}">
+<meta property="og:description" content="{{ descripcion_de_vista_previa|default:"Caja de los locales, tesorería y asistencia del personal en un solo sistema. Qué hace cada parte y las guías para usarlo." }}">
+<meta property="og:url" content="{{ url_completa }}">
+<meta property="og:image" content="{{ imagen_de_vista_previa }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap">
@@ -21,6 +31,7 @@
       <a href="{% url 'ayuda:portada' %}"{% if seccion == "portada" %} aria-current="page"{% endif %}>Qué es Gerayse</a>
       <a href="{% url 'ayuda:portada' %}#guias"{% if seccion == "guia" %} aria-current="page"{% endif %}>Guías</a>
       <a href="{% url 'ayuda:portada' %}#preguntas">Preguntas frecuentes</a>
+      <a href="{% url 'ayuda:novedades' %}"{% if seccion == "novedades" %} aria-current="page"{% endif %}>Novedades</a>
     </nav>
     <div class="sitio__acciones">
       {% if seccion != "portada" %}
@@ -78,6 +89,50 @@
     }
     abrirPregunta();
     window.addEventListener('hashchange', abrirPregunta);
+    // Cada sección y cada pregunta de una guía tiene su enlace para copiar y mandar.
+    function copiar(texto) {
+      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(texto);
+      return new Promise(function (listo, fallo) {
+        var campo = document.createElement('textarea');
+        campo.value = texto;
+        campo.setAttribute('readonly', '');
+        campo.style.position = 'fixed';
+        campo.style.opacity = '0';
+        document.body.appendChild(campo);
+        campo.select();
+        var salio = false;
+        try { salio = document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(campo);
+        salio ? listo() : fallo();
+      });
+    }
+    function botonDeEnlace(id, texto) {
+      var boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 'enlace';
+      boton.textContent = texto;
+      boton.addEventListener('click', function () {
+        var url = window.location.origin + window.location.pathname + '#' + id;
+        copiar(url).then(function () {
+          boton.textContent = 'Enlace copiado';
+          boton.classList.add('copiado');
+        }, function () {
+          window.prompt('Copiá el enlace:', url);
+        }).then(function () {
+          setTimeout(function () { boton.textContent = texto; boton.classList.remove('copiado'); }, 2200);
+        });
+      });
+      return boton;
+    }
+    document.querySelectorAll('.layout main section[id] > h2').forEach(function (h2) {
+      h2.appendChild(botonDeEnlace(h2.parentElement.id, 'Copiar enlace'));
+    });
+    document.querySelectorAll('.layout main details.faq[id] > div').forEach(function (respuesta) {
+      var p = document.createElement('p');
+      p.className = 'enlace-de-pregunta';
+      p.appendChild(botonDeEnlace(respuesta.parentElement.id, 'Copiar el enlace a esta pregunta'));
+      respuesta.appendChild(p);
+    });
     var arriba = document.getElementById('arriba');
     if (arriba) {
       window.addEventListener('scroll', function () {

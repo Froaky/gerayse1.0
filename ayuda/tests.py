@@ -56,7 +56,7 @@ class PaginasPublicasTests(TestCase):
         self.assertNotContains(response, "&quot;+&quot;")
 
     def test_ninguna_pagina_publica_nombra_a_un_cliente(self):
-        urls = [reverse("ayuda:portada"), reverse("ayuda:buscar") + "?q=local"]
+        urls = [reverse("ayuda:portada"), reverse("ayuda:buscar") + "?q=local", reverse("ayuda:novedades")]
         urls += [reverse("ayuda:guia", args=[guia.slug]) for guia in GUIAS]
         for url in urls:
             with self.subTest(url=url):
@@ -154,10 +154,11 @@ class EnlacesDesdeElSistemaTests(TestCase):
         self.assertContains(self.client.get(reverse("home")), reverse("ayuda:portada"))
 
     def test_los_dos_menus_tienen_ayuda(self):
+        # Adónde lleva desde cada pantalla está en tests_sitio.py; acá, que el botón esté.
         admin = get_user_model().objects.create_superuser(username="jefa", password="x", email="")
         self.client.force_login(admin)
         for nombre in ("asistencia:inicio", "treasury:dashboard"):
             with self.subTest(pantalla=nombre):
                 response = self.client.get(reverse(nombre))
                 self.assertEqual(response.status_code, 200)
-                self.assertContains(response, f'href="{reverse("ayuda:portada")}"')
+                self.assertRegex(response.content.decode(), r'<a class="chip" href="/docs/[^"]*"[^>]*>Ayuda</a>')

@@ -1,0 +1,5 @@
+{% if guias %}
+  <p class="modulo__guias"><b>Guías:</b>
+    {% for guia in guias %}<a href="{% url 'ayuda:guia' guia.slug %}">{{ guia.nombre_corto }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
+  </p>
+{% endif %}

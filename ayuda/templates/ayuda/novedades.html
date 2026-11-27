@@ -1,0 +1,26 @@
+{% extends "ayuda/base.html" %}
+{% block titulo %}Novedades{% endblock %}
+{% block descripcion %}Qué cambió en Gerayse y cuándo: las mejoras del sistema, mes por mes.{% endblock %}
+{% block cuerpo %}
+<header class="masthead">
+  <div class="masthead__in">
+    <div class="marca-linea"><span class="marca marca--m">G</span><b>Gerayse</b><span>Administración, tesorería y control de gestión</span></div>
+    <p class="eyebrow">Guías de uso</p>
+    <h1>Novedades</h1>
+    <p class="bajada">Qué cambió en Gerayse y cuándo. Si una guía impresa es anterior a la fecha de un cambio, la versión al día es la de esta página.</p>
+  </div>
+</header>
+
+<div class="docs">
+  {% for mes, novedades_del_mes in meses %}
+    <section>
+      <h2>{{ mes }}</h2>
+      {% include "ayuda/_novedades.html" with novedades=novedades_del_mes %}
+    </section>
+  {% endfor %}
+</div>
+
+<footer class="manual-pie">
+  <div class="pie"><span>Gerayse · Novedades</span><span><a href="{% url 'ayuda:portada' %}#guias">Ver las guías</a></span></div>
+</footer>
+{% endblock %}

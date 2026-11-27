@@ -1,4 +1,5 @@
 {% extends "ayuda/base.html" %}
+{% load ayuda_tags %}
 {% block titulo %}Qué es Gerayse y cómo se usa{% endblock %}
 {% block cuerpo %}
 <header class="masthead">
@@ -6,7 +7,7 @@
     <div class="marca-linea"><span class="marca marca--m">G</span><b>Gerayse</b><span>Administración, tesorería y control de gestión</span></div>
     <p class="eyebrow">Guías de uso</p>
     <h1>Qué hace Gerayse y cómo se usa</h1>
-    <p class="bajada">Gerayse ordena la caja de cada local, la tesorería y la asistencia del personal en un solo sistema. Acá está qué hace cada parte y las guías para usarlo, según lo que te toque.</p>
+    <p class="bajada">Gerayse ordena la caja de cada local, la tesorería y la asistencia del personal en un solo sistema. Acá está qué hace cada parte, con las pantallas a la vista, y las guías para usarlo según lo que te toque.</p>
     <form class="buscador buscador--grande" action="{% url 'ayuda:buscar' %}" method="get" role="search">
       <input type="search" name="q" placeholder="¿Qué querés saber? Por ejemplo: horas extra" aria-label="Buscar en las guías">
       <button type="submit">Buscar</button>
@@ -15,23 +16,93 @@
 </header>
 
 <div class="docs">
-  <section id="que-hace">
-    <h2>Qué hace</h2>
+  <section id="rol">
+    <h2>Empezá por lo que hacés</h2>
     <div class="tres">
-      {% for modulo, guias_del_modulo in modulos %}
+      {% for rol, que_hace, guias_del_rol in roles %}
         <div class="tarjeta">
-          <h3>{{ modulo.nombre }}</h3>
-          <p>{{ modulo.que_hace }}</p>
-          {% if guias_del_modulo %}
+          <h3>{{ rol }}</h3>
+          <p>{{ que_hace }}</p>
+          {% if guias_del_rol %}
             <ul>
-              {% for guia in guias_del_modulo %}
-                <li><a href="{% url 'ayuda:guia' guia.slug %}">{{ guia.nombre_corto }}</a></li>
+              {% for guia in guias_del_rol %}
+                <li><a href="{% url 'ayuda:guia' guia.slug %}">{{ guia.titulo }}</a></li>
               {% endfor %}
             </ul>
           {% endif %}
         </div>
       {% endfor %}
     </div>
+  </section>
+
+  <section id="que-hace">
+    <h2>Qué hace, parte por parte</h2>
+    <p>Las pantallas son las del sistema, con datos inventados de dos empresas de ejemplo. Tocá una para verla en grande.</p>
+
+    <article class="modulo" id="caja">
+      <div class="modulo__texto">
+        <h3>{{ modulos.caja.nombre }}</h3>
+        <p>{{ modulos.caja.que_hace }}</p>
+        <ul>
+          <li>El cajero abre su caja y carga cada venta por canal: efectivo, tarjeta, QR, apps de pedidos o transferencia.</li>
+          <li>Los gastos van por rubro. Los que no salen en efectivo quedan como deuda, para que tesorería los pague.</li>
+          <li>Al cerrar, el cajero cuenta el efectivo. Administración valida el cierre y ve la diferencia contra lo que el sistema esperaba.</li>
+          <li>Seguimiento de todas las cajas y límites por rubro, con semáforo y alertas.</li>
+          <li>Matriz diaria: ingresos por canal y egresos por rubro, día por día, para bajar a una planilla.</li>
+        </ul>
+        {% include "ayuda/_guias_del_modulo.html" with guias=guias_por_modulo.caja %}
+        {% captura "caja-celular" "La caja del cajero, en el celular." %}
+      </div>
+      <div class="modulo__pantallas">
+        {% captura "caja-operacion" "El tablero de administración: los totales del mes y las cajas abiertas en este momento." %}
+        {% captura "caja-validaciones" "Cada cierre espera la validación: efectivo declarado, saldo esperado y diferencia." %}
+        {% captura "caja-matriz" "La matriz diaria de control." %}
+      </div>
+    </article>
+
+    <article class="modulo" id="tesoreria">
+      <div class="modulo__texto">
+        <h3>{{ modulos.tesoreria.nombre }}</h3>
+        <p>{{ modulos.tesoreria.que_hace }}</p>
+        <ul>
+          <li>Proveedores y cuentas por pagar con su vencimiento: qué está vencido, qué vence en estos días y qué está en plazo.</li>
+          <li>Pagos por transferencia, cheque, e-cheq o efectivo.</li>
+          <li>Cuentas bancarias con sus movimientos y la conciliación contra el extracto.</li>
+          <li>Caja fuerte: el efectivo central, con sus ingresos y egresos.</li>
+          <li>Situación económica y financiera por período, por sucursal o consolidada, y reportes en PDF.</li>
+        </ul>
+        {% include "ayuda/_guias_del_modulo.html" with guias=guias_por_modulo.tesoreria %}
+      </div>
+      <div class="modulo__pantallas">
+        {% captura "tesoreria-tablero" "El tablero financiero: caja fuerte, bancos, deuda pendiente y lo que vence en los próximos días." %}
+        {% captura "tesoreria-reportes" "Reportes en PDF, por empresa y por sucursal." %}
+      </div>
+      <div class="modulo__fila">
+        {% captura "tesoreria-deudas" "Cuentas por pagar: cada deuda con su proveedor, sucursal, rubro y vencimiento." %}
+        {% captura "tesoreria-disponibilidades" "Disponibilidades del mes: efectivo y bancos." %}
+      </div>
+    </article>
+
+    <article class="modulo" id="asistencia">
+      <div class="modulo__texto">
+        <h3>{{ modulos.asistencia.nombre }}</h3>
+        <p>{{ modulos.asistencia.que_hace }}</p>
+        <ul>
+          <li>Cada persona tiene un carnet con QR, impreso o en el celular. El QR no lleva datos personales.</li>
+          <li>El cajero lo escanea con la cámara al entrar y al salir. La hora la pone el sistema.</li>
+          <li>Administración ve quién está trabajando en cada local y corrige las marcas olvidadas, con el motivo.</li>
+          <li>Horarios por semana de cada local, con francos y turno cortado.</li>
+          <li>El Excel del mes trae las horas, las horas extra, las llegadas tarde y las faltas de cada persona.</li>
+        </ul>
+        {% include "ayuda/_guias_del_modulo.html" with guias=guias_por_modulo.asistencia %}
+        {% captura "asistencia-fichar-celular" "Fichar, en el celular del cajero." %}
+      </div>
+      <div class="modulo__pantallas">
+        {% captura "asistencia-por-local" "Por local: quién está trabajando ahora y quién ya fichó." %}
+        {% captura "asistencia-horarios" "La grilla de horarios de la semana de un local." %}
+      </div>
+    </article>
+
     <div class="nota nota--gris">
       <span class="nota__titulo">Cada uno ve lo suyo</span>
       <p>Cada usuario entra con sus permisos y sus locales: el cajero ve su caja y la pantalla para fichar, el encargado los horarios de su local y la administración todo lo de sus empresas. Las empresas no se mezclan entre sí.</p>
@@ -70,9 +141,16 @@
       {% endfor %}
     </div>
   </section>
+
+  <section id="novedades">
+    <h2>Novedades</h2>
+    <p>Lo último que cambió en el sistema.</p>
+    {% include "ayuda/_novedades.html" with novedades=novedades %}
+    <p><a href="{% url 'ayuda:novedades' %}">Ver todas las novedades</a></p>
+  </section>
 </div>
 
 <footer class="manual-pie">
-  <div class="pie"><span>Gerayse · Guías de uso</span><span>Los ejemplos de las guías usan datos inventados.</span></div>
+  <div class="pie"><span>Gerayse · Guías de uso</span><span>Los ejemplos y las pantallas usan datos inventados.</span></div>
 </footer>
 {% endblock %}

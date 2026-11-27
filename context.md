@@ -4,6 +4,40 @@ Last updated: 2026-10-21
 
 ## Current Session
 
+### /docs/: recorrido con pantallas, novedades y ayuda de cada pantalla (2026-11-27)
+
+- Pedido de Mateo ("mandarle mecha a la pagina de docs"), sobre lo publicado ese mismo dia. La
+  fase 2 (guias de caja y tesoreria) corre en otra sesion y otra rama.
+- Portada: entrada por rol (`ROLES` en `ayuda/views.py`, agrupa las guias por su `para`; hay un
+  test que exige que el `para` de cada guia sea uno de esos roles) y recorrido por modulo
+  (`<article class="modulo" id="caja|tesoreria|asistencia">`) con pantallas reales.
+- Capturas de /docs/: pantallas del sistema con datos inventados, en
+  `ayuda/static/ayuda/capturas/*.webp`, registradas en `ayuda/capturas.py` (alt y tamaño) y
+  puestas con `{% captura "nombre" "leyenda" %}` (agrega "Datos inventados."). Tambien sirven
+  dentro de una guia. OJO: el tamaño va con `|unlocalize`; sin eso sale `width="1.600"` y el
+  navegador reserva un alto de cientos de miles de pixeles hasta que carga la imagen.
+- Como se regeneran (fuera del repo, kit en `C:/tmp/gerayse-demo/`, base SQLite de demo con las
+  empresas ficticias Cafe Bruma y Panaderia Trigal): `bash rebuild.sh` (unos 3 min) ->
+  `seed_asistencia.py` (empleados, marcas, reglas y horarios) -> servidor `gerayse-demo` de
+  `.claude/launch.json` (puerto 8010, auto-login) -> `node shot.mjs shots-docs.json` -> pasar
+  los PNG de `shots/` a WebP (1600 px de ancho en PC, 640 en celular, calidad 82). Nunca desde
+  una base con datos de un cliente. Si cambia una pantalla con captura, se vuelve a sacar.
+- Novedades (`ayuda/novedades.py`, `/docs/novedades/` y las 3 ultimas en la portada): que cambio
+  y cuando, contado para quien usa el sistema. La fecha es la del deploy a produccion
+  (`gh api .../deployments`), no la del commit. Al pasar un cambio visible a `main`, se suma su
+  novedad. Sin nombres de clientes (lo cubre el test de paginas publicas).
+- Ayuda de cada pantalla (`ayuda/pantallas.py`, tag `{% ayuda_de_esta_pantalla %}` en los dos
+  layouts): el chip "Ayuda" del menu lleva a la seccion de la guia de la pantalla abierta, segun
+  quien mira (administracion, encargado o cajero). Sin mapeo, a la portada. Hoy cubre asistencia;
+  un test exige que toda URL de `asistencia/urls.py` este en el mapa. Caja y tesoreria se suman
+  cuando esten sus guias. El texto del chip no cambia (en PC el menu queda igual).
+- En las guias, cada seccion y cada pregunta tiene "Copiar enlace" (lo agrega el script de
+  `base.html`; sirve para mandar por WhatsApp el enlace exacto a una respuesta).
+- Vista previa del enlace: etiquetas `og:*` con titulo y descripcion por pagina e imagen
+  `ayuda/static/ayuda/vista-previa.png` (1200x630).
+- La hoja de la marca suma `.modulo`, `.modulo__fila`, `.pantalla`, `.novedades` y `.enlace`.
+- Tests: `ayuda.tests` (19) + `ayuda.tests_sitio` (16).
+
 ### Guias de uso publicas en /docs/ (2026-11-27)
 
 - Pedido de Mateo: juntar los manuales en una pagina de docs "para que se saquen dudas" y que sirva

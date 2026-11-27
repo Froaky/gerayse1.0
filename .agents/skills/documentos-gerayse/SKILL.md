@@ -45,7 +45,10 @@ la sesión). En resumen:
 (`ayuda/templates/ayuda/guias/<modulo>-<para-quien>.html`), registrados en `ayuda/guias.py` y
 publicados en `/docs/` sin login. Misma estructura y piezas que el manual web; cada pregunta
 frecuente lleva `id="p-..."`. Son públicas: datos inventados siempre. Informes y presupuestos
-siguen en `docs/` con `armar.py`.
+siguen en `docs/` con `armar.py`. En una guía, una pantalla real se pone con
+`{% load ayuda_tags %}` y `{% captura "nombre" "Qué se ve." %}` (registro en `ayuda/capturas.py`;
+cómo sacarlas, en `context.md`). Al sumar una guía o una pantalla: la ayuda de cada pantalla va
+en `ayuda/pantallas.py` y el cambio visible, en `ayuda/novedades.py` cuando llega a producción.
 
 No hacer: fondos de color o tapas verdes en papel, otra tipografía, verde señal en texto o
 fondos, sombras, emojis, color como único aviso de estado, texto justificado, piezas nuevas

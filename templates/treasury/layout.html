@@ -1,4 +1,4 @@
-{% load l10n static %}<!doctype html>
+{% load l10n static ayuda_tags %}<!doctype html>
 <html lang="es">
   <head>
     <meta charset="utf-8">
@@ -539,7 +539,7 @@
               {% elif empresa_activa %}
                 <span class="chip">{{ empresa_activa.nombre }}</span>
               {% endif %}
-              <a class="chip" href="{% url 'ayuda:portada' %}" target="_blank" rel="noopener">Ayuda</a>
+              <a class="chip" href="{% ayuda_de_esta_pantalla %}" target="_blank" rel="noopener" title="Guías de uso de Gerayse">Ayuda</a>
               <a class="chip" href="{% url 'users:account_settings' %}">{{ request.user }}</a>
               {% include "partials/theme_toggle.html" %}
               <form method="post" action="{% url 'users:logout' %}">

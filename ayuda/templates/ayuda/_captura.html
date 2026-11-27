@@ -1,0 +1,7 @@
+{% load static l10n %}<figure class="pantalla{% if captura.celular %} pantalla--celular{% endif %}">
+  <a class="captura" href="{% static captura.archivo %}" target="_blank" rel="noopener" title="Ver la pantalla en grande">
+    {# unlocalize: sin esto el ancho sale "1.600" (separador de miles) y el navegador reserva un alto disparatado. #}
+    <img src="{% static captura.archivo %}" alt="{{ captura.alt }}" width="{{ captura.ancho|unlocalize }}" height="{{ captura.alto|unlocalize }}" loading="lazy" decoding="async">
+  </a>
+  <figcaption class="leyenda">{% if leyenda %}{{ leyenda }} {% endif %}Datos inventados.</figcaption>
+</figure>
