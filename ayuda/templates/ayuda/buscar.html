@@ -1,0 +1,29 @@
+{% extends "ayuda/base.html" %}
+{% block titulo %}{% if q %}Buscar: {{ q }}{% else %}Buscar en las guías{% endif %}{% endblock %}
+{% block cuerpo %}
+<div class="docs">
+  <section>
+    <h2>{% if q %}Resultados para «{{ q }}»{% else %}Buscar en las guías{% endif %}</h2>
+    <form class="buscador buscador--grande" action="{% url 'ayuda:buscar' %}" method="get" role="search">
+      <input type="search" name="q" value="{{ q }}" placeholder="Por ejemplo: horas extra" aria-label="Buscar en las guías">
+      <button type="submit">Buscar</button>
+    </form>
+    {% if q %}
+      {% if resultados %}
+        <p class="chico">{{ resultados|length }} resultado{{ resultados|length|pluralize }}.</p>
+        <ol class="resultados">
+          {% for resultado in resultados %}
+            <li>
+              <a class="resultado__titulo" href="{{ resultado.entrada.url }}">{{ resultado.entrada.titulo }}</a>
+              <span class="resultado__ruta">{{ resultado.entrada.guia.titulo }}{% if resultado.entrada.es_pregunta %} · Pregunta frecuente{% endif %}</span>
+              <p>{{ resultado.fragmento }}</p>
+            </li>
+          {% endfor %}
+        </ol>
+      {% else %}
+        <div class="nota nota--gris"><span class="nota__titulo">Sin resultados</span><p>No encontramos nada con esas palabras. Probá con otra, más corta, o mirá las <a href="{% url 'ayuda:portada' %}#preguntas">preguntas frecuentes</a>.</p></div>
+      {% endif %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -4,6 +4,35 @@ Last updated: 2026-10-21
 
 ## Current Session
 
+### Guias de uso publicas en /docs/ (2026-11-27)
+
+- Pedido de Mateo: juntar los manuales en una pagina de docs "para que se saquen dudas" y que sirva
+  tambien a quien quiera ver que hace Gerayse. Sale de que Tais no encontraba los horarios en el
+  manual (tenia uno anterior a D18) y preguntaba por horas extra y llegadas tarde.
+- App nueva `ayuda` (no `docs`: chocaria con la carpeta `docs/`). Rutas publicas, sin login y sin
+  leer datos: `/docs/` (que hace Gerayse por modulo, guias y todas las preguntas frecuentes),
+  `/docs/<guia>/` y `/docs/buscar/?q=`. Sin modelos ni migraciones.
+- Las guias son templates de `ayuda/templates/ayuda/guias/` y son la UNICA copia: los
+  `docs/manual-asistencia-*.html` se borraron (se pasaron tal cual, con "Guia de uso" en vez de
+  "Manual de uso" y un id `p-...` en cada pregunta). Registro en `ayuda/guias.py` (`GUIAS`,
+  `MODULOS`). Cuando cambie una pantalla, se actualiza su guia en el mismo cambio. PDF: imprimir la
+  pagina desde el navegador (la hoja trae el modo impresion; la barra del sitio no sale).
+- La hoja de la marca (`docs/marca/gerayse-documento.css`) es una sola: la pagina la mete inline
+  (`hoja_de_la_marca`, cacheada por proceso). Piezas nuevas en la hoja, seccion "Sitio de
+  documentacion": `.sitio`, `.buscador`, `.docs`, `.tres`, `a.tarjeta`, `.resultados`, `mark`.
+- Buscador (`ayuda/busqueda.py`): indice por proceso renderizando cada guia y leyendo su `<main>`;
+  cada `<section id>` y cada pregunta con id es un resultado. Sin acentos, palabra entera con
+  plural ("hora" encuentra "horas", no "horarios"), frase entera suma. Fragmento escapado y
+  resaltado con `<mark>`. Un enlace `#p-...` abre la pregunta.
+- Asistencia para la administracion suma 3 preguntas: horas del mes vs. horas extra, por que no
+  marca llegadas tarde ni faltas (sin horario) y cargar horarios de dias pasados (administracion si).
+- Enlaces: chip "Ayuda" (abre en otra pestaña) en los menus de `cashops/layout.html` y
+  `treasury/layout.html`, y "Guias de uso" en la landing.
+- Publico: ejemplos con datos inventados. `ayuda/tests.py` falla si una pagina nombra a un cliente.
+- Pendiente (fase 2): guias de caja (cajeros) y de tesoreria/administracion, reescritas contra el
+  codigo actual. `MANUAL_USUARIO.md` (mayo) y el manual de julio del traspaso estan desactualizados.
+- Tests: `ayuda.tests` (19).
+
 ### Venta interna: las facturas del proveedor interno son ventas de su local (2026-11-16)
 
 - Pedido de tesoreria (16/11): lo que los locales cargan como deuda de la panaderia propia
@@ -392,7 +421,7 @@ Last updated: 2026-10-21
     - Feriados: no (decision de Mateo, los calcula el cliente). El manual dice poner F.
     - Reglas, horarios e historial entran al respaldo diario.
     - Manuales: el de administracion (artefacto v8) y uno nuevo para encargados
-      (claude.ai/artifact/7NJBHqPXz9rCB3fVzAJtr5, `docs/manual-asistencia-encargados.html`).
+      (claude.ai/artifact/7NJBHqPXz9rCB3fVzAJtr5). Desde el 27/11 viven en `/docs/` (app `ayuda`).
       HTML y PDF de los dos en el Escritorio.
     - Pendiente de Tais: quien es el encargado de cada local y si ya tiene usuario.
     - Revision independiente del 30/10 (4 miradas + verificadores; 22 hallazgos confirmados,
@@ -426,8 +455,8 @@ Last updated: 2026-10-21
     encabezado, indice, secciones numeradas, pasos, notas Tip/Ojo, antes/ahora, checklist,
     preguntas frecuentes, dia de ejemplo y problemas; **de vos y en tono calido**. Publicados como
     Artifact (administracion: claude.ai/artifact/BCc1i1Ss5NpusFY1RXgqgi; cajeros:
-    claude.ai/artifact/HAz4ZLjfVFfDQ3CLqRJM6V) y en `docs/manual-asistencia-administracion.html` y
-    `docs/manual-asistencia-cajeros.html`; HTML + PDF en el escritorio de Mateo
+    claude.ai/artifact/HAz4ZLjfVFfDQ3CLqRJM6V; desde el 27/11 la version viva esta en `/docs/`,
+    app `ayuda`, y los Artifacts quedaron viejos); HTML + PDF en el escritorio de Mateo
     (`gerayse/manuales`). El PDF se imprime de la pagina con Edge headless (`--print-to-pdf`).
   - **Manual de marca (26/10):** todo documento (informe, manual, presupuesto) sale de
     `docs/marca/` (hoja `gerayse-documento.css`, plantillas, `armar.py` para HTML + PDF + Artifact)

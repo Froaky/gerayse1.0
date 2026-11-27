@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     'cashops',
     'treasury',
     'asistencia',
+    'ayuda',
 ]
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',

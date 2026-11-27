@@ -1,0 +1,78 @@
+{% extends "ayuda/base.html" %}
+{% block titulo %}Qué es Gerayse y cómo se usa{% endblock %}
+{% block cuerpo %}
+<header class="masthead">
+  <div class="masthead__in">
+    <div class="marca-linea"><span class="marca marca--m">G</span><b>Gerayse</b><span>Administración, tesorería y control de gestión</span></div>
+    <p class="eyebrow">Guías de uso</p>
+    <h1>Qué hace Gerayse y cómo se usa</h1>
+    <p class="bajada">Gerayse ordena la caja de cada local, la tesorería y la asistencia del personal en un solo sistema. Acá está qué hace cada parte y las guías para usarlo, según lo que te toque.</p>
+    <form class="buscador buscador--grande" action="{% url 'ayuda:buscar' %}" method="get" role="search">
+      <input type="search" name="q" placeholder="¿Qué querés saber? Por ejemplo: horas extra" aria-label="Buscar en las guías">
+      <button type="submit">Buscar</button>
+    </form>
+  </div>
+</header>
+
+<div class="docs">
+  <section id="que-hace">
+    <h2>Qué hace</h2>
+    <div class="tres">
+      {% for modulo, guias_del_modulo in modulos %}
+        <div class="tarjeta">
+          <h3>{{ modulo.nombre }}</h3>
+          <p>{{ modulo.que_hace }}</p>
+          {% if guias_del_modulo %}
+            <ul>
+              {% for guia in guias_del_modulo %}
+                <li><a href="{% url 'ayuda:guia' guia.slug %}">{{ guia.nombre_corto }}</a></li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    <div class="nota nota--gris">
+      <span class="nota__titulo">Cada uno ve lo suyo</span>
+      <p>Cada usuario entra con sus permisos y sus locales: el cajero ve su caja y la pantalla para fichar, el encargado los horarios de su local y la administración todo lo de sus empresas. Las empresas no se mezclan entre sí.</p>
+    </div>
+  </section>
+
+  <section id="guias">
+    <h2>Guías</h2>
+    <p>Paso a paso, con ejemplos y preguntas frecuentes. Se pueden imprimir desde el navegador.</p>
+    <div class="tres">
+      {% for guia in guias %}
+        <a class="tarjeta" href="{% url 'ayuda:guia' guia.slug %}">
+          <h3>{{ guia.titulo }}</h3>
+          <p>{{ guia.resumen }}</p>
+          <div class="pastillas">
+            <span class="pastilla">Para: {{ guia.para|lower }}</span>
+            <span class="pastilla">Actualizada: {{ guia.actualizada }}</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section id="preguntas">
+    <h2>Preguntas frecuentes</h2>
+    <div class="tres">
+      {% for guia, preguntas in preguntas_por_guia %}
+        <div>
+          <h4>{{ guia.titulo }}</h4>
+          <ul>
+            {% for pregunta in preguntas %}
+              <li><a href="{{ pregunta.url }}">{{ pregunta.titulo }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<footer class="manual-pie">
+  <div class="pie"><span>Gerayse · Guías de uso</span><span>Los ejemplos de las guías usan datos inventados.</span></div>
+</footer>
+{% endblock %}

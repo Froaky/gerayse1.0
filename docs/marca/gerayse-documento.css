@@ -412,3 +412,81 @@ kbd { font-size: 0.88em; border: 1px solid var(--line-strong); border-bottom-wid
   .faq::details-content { content-visibility: visible; }
   .faq summary::after { display: none; }
 }
+
+/* ============================================================================
+   SITIO DE DOCUMENTACIÓN (/docs/): las guías de uso publicadas dentro de
+   Gerayse. Usa el modo manual web y le suma una barra arriba, la portada y
+   el buscador. La app es `ayuda`; la página mete esta hoja inline.
+   ============================================================================ */
+.sitio { border-bottom: 1px solid var(--line); background: var(--paper); }
+.sitio__in {
+  max-width: 74rem; margin: 0 auto;
+  padding-block: 10px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px;
+}
+.sitio__marca { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.sitio__marca b { font-family: var(--serif); font-weight: 600; color: var(--ink); }
+.sitio__marca span:not(.marca) { color: var(--muted); font-size: 0.86rem; }
+.sitio__nav { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.92rem; }
+.sitio__nav a { color: var(--text-soft); text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
+.sitio__nav a:hover { color: var(--ink); }
+.sitio__nav a[aria-current="page"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--green); }
+.sitio__acciones { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.buscador { display: flex; gap: 6px; min-width: 0; }
+.buscador input {
+  font: inherit; font-size: 0.92rem; min-width: 0; width: 15rem;
+  padding: 0.4em 0.7em; border: 1px solid var(--line-strong); border-radius: 6px;
+  background: var(--paper); color: var(--text);
+}
+.buscador--grande input { width: 100%; font-size: 1.05rem; padding: 0.6em 0.9em; }
+.buscador--grande { max-width: 36rem; }
+.buscador button, .sitio__entrar {
+  font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+  padding: 0.4em 0.8em; border-radius: 6px; text-decoration: none;
+  border: 1px solid var(--bosque); background: var(--bosque); color: var(--on-bosque);
+}
+.buscador--grande button { font-size: 1rem; padding: 0.6em 1.1em; }
+.sitio__entrar { background: var(--paper); color: var(--ink); border-color: var(--line-strong); }
+@media (max-width: 640px) {
+  .sitio__acciones { margin-left: 0; width: 100%; }
+  .buscador { flex: 1 1 auto; }
+  .buscador input { width: 100%; }
+}
+
+/* Contenido de la portada y del buscador: una columna, sin índice al costado. */
+.docs {
+  max-width: 74rem; margin: 0 auto;
+  padding-block: clamp(20px, 3vw, 34px) 90px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.docs > section { margin-bottom: 44px; }
+.docs h2 { font-size: clamp(1.3rem, 3vw, 1.6rem); margin: 0 0 12px; }
+.tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8em; margin: 0.8em 0 1.1em; }
+@media (max-width: 900px) { .tres { grid-template-columns: 1fr; } }
+a.tarjeta { display: block; color: inherit; text-decoration: none; }
+a.tarjeta:hover { border-color: var(--line-strong); background: var(--panel); }
+a.tarjeta:hover h4, a.tarjeta:hover h3 { text-decoration: underline; }
+.tarjeta h3 { font-size: 1.08em; margin: 0 0 0.4em; color: var(--ink); }
+.tarjeta .pastillas { margin-top: 0.6em; }
+
+/* Resultados del buscador */
+.resultados { list-style: none; padding: 0; margin: 0.8em 0 0; display: grid; gap: 0.9em; max-width: var(--ancho-lectura); }
+.resultados li { margin: 0; padding: 0 0 0.9em; border-bottom: 1px solid var(--line); }
+.resultado__titulo { font-weight: 600; font-size: 1.05em; }
+.resultado__ruta { display: block; font-size: 0.84em; color: var(--muted); margin: 0.1em 0 0.3em; }
+.resultados p { margin: 0; color: var(--text-soft); }
+mark { background: var(--lavado); color: inherit; padding: 0 0.1em; border-radius: 2px; }
+/* Un enlace a una pregunta la abre y la deja arriba, con aire. */
+.manual details.faq { scroll-margin-top: 18px; }
+
+@media print {
+  .sitio, .buscador { display: none; }
+}
+/* Con la barra del sitio arriba, la marca del encabezado sobra en pantalla; al
+   imprimir la barra no sale y la marca del encabezado sí. */
+@media screen {
+  .sitio ~ .masthead .marca-linea { display: none; }
+}

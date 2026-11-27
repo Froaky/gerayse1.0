@@ -40,6 +40,13 @@ la sesión). En resumen:
    y el PDF impreso con Edge headless, esperando a que carguen las fuentes. Verificar en el PDF
    que los títulos salieron en Fraunces (no Georgia) y que el pie numera las páginas.
 
+**Guías de uso del sistema (manuales para administración, encargados y cajeros):** desde el
+27/11/2026 no van más en `docs/`: son templates de la app `ayuda`
+(`ayuda/templates/ayuda/guias/<modulo>-<para-quien>.html`), registrados en `ayuda/guias.py` y
+publicados en `/docs/` sin login. Misma estructura y piezas que el manual web; cada pregunta
+frecuente lleva `id="p-..."`. Son públicas: datos inventados siempre. Informes y presupuestos
+siguen en `docs/` con `armar.py`.
+
 No hacer: fondos de color o tapas verdes en papel, otra tipografía, verde señal en texto o
 fondos, sombras, emojis, color como único aviso de estado, texto justificado, piezas nuevas
 definidas dentro de un documento.

@@ -1,29 +1,17 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Asistencia: manual para la administración</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="marca/gerayse-documento.css">
-<style>
-  @page { @bottom-left { content: "Gerayse · Asistencia: manual para la administración"; } }
-</style>
-</head>
-<body class="manual">
-
+{% extends "ayuda/base.html" %}
+{% block titulo %}{{ guia.titulo }}{% endblock %}
+{% block descripcion %}{{ guia.resumen }}{% endblock %}
+{% block cuerpo %}
 <header class="masthead">
   <div class="masthead__in">
     <div class="marca-linea"><span class="marca marca--m">G</span><b>Gerayse</b><span>Administración, tesorería y control de gestión</span></div>
-    <p class="eyebrow">Manual de uso · Asistencia · Administración</p>
+    <p class="eyebrow">Guía de uso · Asistencia · Administración</p>
     <h1>Asistencia del personal</h1>
     <p class="bajada">Carnets con QR, fichaje con el celular o con lector, cómo va cada local durante el día, horarios, llegadas tarde y faltas, correcciones y el Excel de fin de mes: qué cambió y cómo lo manejás.</p>
     <div class="pastillas">
       <span class="pastilla pastilla--viva">Sistema activo</span>
       <span class="pastilla">Para: administración</span>
-      <span class="pastilla">Actualizado: 30 de octubre de 2026</span>
+      <span class="pastilla">Actualizado: {{ guia.actualizada }}</span>
     </div>
   </div>
 </header>
@@ -262,7 +250,7 @@
         <li>El encargado carga y cambia <b>hasta el día anterior</b>. Hoy y los días que pasaron solo los cambiás <b>vos</b>.</li>
         <li>Vos ves y cargás todos los locales. Cada cambio queda registrado: quién, cuándo y qué había antes.</li>
         <li>Si dos personas cargan la misma semana a la vez, nadie pisa a nadie: se guarda solo lo que cada uno cambió, y si los dos tocaron la misma casilla, al segundo se le avisa en rojo.</li>
-        <li>Los encargados tienen su propio manual: <b>Asistencia: manual para encargados</b>.</li>
+        <li>Los encargados tienen su propia guía: <a href="{% url 'ayuda:guia' 'asistencia-encargados' %}">Asistencia: guía para encargados</a>.</li>
       </ul>
 
       <h3>Cómo se cuenta</h3>
@@ -316,6 +304,7 @@
         <li><b>No</b> puede corregir ni anular marcas: si hubo un error, te avisa a vos.</li>
         <li>Aunque conozca la dirección de otra pantalla, el sistema lo rechaza igual.</li>
       </ul>
+      <p>Lo que hace el cajero, paso a paso, está en <a href="{% url 'ayuda:guia' 'asistencia-cajeros' %}">Asistencia: guía para cajeros</a>.</p>
       <div class="nota"><span class="nota__titulo">En criollo</span><p>El cajero escanea, vos administrás. Cada uno con lo suyo.</p></div>
     </section>
 
@@ -335,7 +324,7 @@
         <li>Revisaste en Empleados que esté todo el personal (lo cargó sistemas) y agregaste a los que falten.</li>
         <li>Imprimiste, recortaste y repartiste los carnets (o se los mandaste al celular).</li>
         <li>Sistemas configuró a cada cajero con «Fichar asistencia» y su local.</li>
-        <li>Sistemas configuró a cada encargado con el rol «Encargado de local» y su local, y le pasaste su manual.</li>
+        <li>Sistemas configuró a cada encargado con el rol «Encargado de local» y su local, y le pasaste su guía.</li>
         <li>Revisaste en <b>Reglas</b> la jornada (8:30) y la tolerancia del mes (30 minutos) de cada empresa.</li>
         <li>Cada encargado cargó la primera semana en <b>Horarios</b>.</li>
         <li>Le avisaste a sistemas quiénes cubren más de un local, para que se los habilite.</li>
@@ -347,17 +336,20 @@
 
     <section id="faq">
       <h2><span class="n">13</span>Preguntas frecuentes</h2>
-      <details class="faq"><summary>¿Qué pasa si escanean dos veces seguidas el mismo carnet?</summary><div><p>Nada: dentro de los 2 minutos no se anota otra marca. La pantalla muestra en amarillo «Ya registrada».</p></div></details>
-      <details class="faq"><summary>¿Se puede cambiar la hora de una marca?</summary><div><p>No se edita. Se anula la equivocada y se agrega la correcta con motivo. Queda como «Corregida», con tu usuario.</p></div></details>
-      <details class="faq"><summary>¿Y si un empleado trabaja en dos locales?</summary><div><p>Tiene un solo carnet y puede fichar en cualquier local. Cada marca guarda dónde fichó, y en Por local aparece en ese local.</p></div></details>
-      <details class="faq"><summary>¿El QR tiene datos personales?</summary><div><p>No. Solo el código de 6 números del carnet. Ni el nombre ni el DNI.</p></div></details>
-      <details class="faq"><summary>¿Puedo bajar los carnets de a uno?</summary><div><p>Sí. En Empleados, cada persona tiene <b>Carnet</b> (para imprimir) y <b>Carnet celular</b> (para mandar por WhatsApp). <b>Imprimir carnets</b> los baja todos juntos. Y para mandar el del celular a varios, marcalos en Empleados y tocá <b>Bajar carnets celular</b>: te baja uno por persona, con su nombre.</p></div></details>
-      <details class="faq"><summary>¿Y si se corta internet en el local?</summary><div><p>Ese escaneo no se registra y la pantalla lo avisa en rojo. Cuando vuelve, se escanea de nuevo. Si se perdió, la agregás vos con el motivo «no había internet».</p></div></details>
-      <details class="faq"><summary>¿Alguien que sale después de medianoche cuenta en qué día?</summary><div><p>En el día de la entrada. Por ejemplo, entra el lunes a las 22:00 y sale el martes a las 02:00: son 4 horas del lunes.</p></div></details>
-      <details class="faq"><summary>¿Qué pasa si un encargado no carga la semana?</summary><div><p>Esos días salen como «Sin horario»: no cuentan como falta ni como llegada tarde. En el Resumen ves cuántos días sin horario tiene cada uno, así sabés qué local no cargó. Los podés cargar vos.</p></div></details>
-      <details class="faq"><summary>¿Puedo cambiar la jornada o la tolerancia?</summary><div><p>Sí, en <b>Asistencia → Reglas</b>, por empresa, cuando quieras. El próximo Excel ya sale con lo nuevo.</p></div></details>
-      <details class="faq"><summary>¿Un franco trabajado cuenta como tarde?</summary><div><p>No. En la hoja sale «Franco» y las horas que trabajó se suman igual.</p></div></details>
-      <details class="faq"><summary>¿Los dados de baja aparecen en el Excel?</summary><div><p>Sí, en los meses en que ficharon o tenían horario y faltaron antes de irse (el día de la baja cuentan solo los turnos de antes de la hora de la baja). Si reactivás a alguien, se sacan los turnos que empezaban mientras estuvo de baja (queda registrado), así no le salen faltas; lo de antes de la baja y lo que viene queda.</p></div></details>
+      <details class="faq" id="p-que-pasa-si-escanean-dos-veces-seguidas-el-mismo-carnet"><summary>¿Qué pasa si escanean dos veces seguidas el mismo carnet?</summary><div><p>Nada: dentro de los 2 minutos no se anota otra marca. La pantalla muestra en amarillo «Ya registrada».</p></div></details>
+      <details class="faq" id="p-se-puede-cambiar-la-hora-de-una-marca"><summary>¿Se puede cambiar la hora de una marca?</summary><div><p>No se edita. Se anula la equivocada y se agrega la correcta con motivo. Queda como «Corregida», con tu usuario.</p></div></details>
+      <details class="faq" id="p-y-si-un-empleado-trabaja-en-dos-locales"><summary>¿Y si un empleado trabaja en dos locales?</summary><div><p>Tiene un solo carnet y puede fichar en cualquier local. Cada marca guarda dónde fichó, y en Por local aparece en ese local.</p></div></details>
+      <details class="faq" id="p-el-qr-tiene-datos-personales"><summary>¿El QR tiene datos personales?</summary><div><p>No. Solo el código de 6 números del carnet. Ni el nombre ni el DNI.</p></div></details>
+      <details class="faq" id="p-puedo-bajar-los-carnets-de-a-uno"><summary>¿Puedo bajar los carnets de a uno?</summary><div><p>Sí. En Empleados, cada persona tiene <b>Carnet</b> (para imprimir) y <b>Carnet celular</b> (para mandar por WhatsApp). <b>Imprimir carnets</b> los baja todos juntos. Y para mandar el del celular a varios, marcalos en Empleados y tocá <b>Bajar carnets celular</b>: te baja uno por persona, con su nombre.</p></div></details>
+      <details class="faq" id="p-y-si-se-corta-internet-en-el-local"><summary>¿Y si se corta internet en el local?</summary><div><p>Ese escaneo no se registra y la pantalla lo avisa en rojo. Cuando vuelve, se escanea de nuevo. Si se perdió, la agregás vos con el motivo «no había internet».</p></div></details>
+      <details class="faq" id="p-alguien-que-sale-despues-de-medianoche-cuenta-en-que-dia"><summary>¿Alguien que sale después de medianoche cuenta en qué día?</summary><div><p>En el día de la entrada. Por ejemplo, entra el lunes a las 22:00 y sale el martes a las 02:00: son 4 horas del lunes.</p></div></details>
+      <details class="faq" id="p-horas-del-mes-y-horas-extra"><summary>Las horas del mes dan menos que los días por la jornada, pero hay horas extra. ¿Está bien?</summary><div><p>Sí. Son dos cuentas distintas:</p><ul><li><b>Horas del mes</b> son las horas que fichó de verdad, día por día. No es días trabajados por la jornada.</li><li><b>Horas extra</b> se cuentan <b>cada día</b>: lo que ese día pasó de la jornada. Un día corto no le descuenta a otro día largo.</li></ul><p>Un ejemplo con la jornada de 8:30: María trabajó 3 días, uno de 9:10 y dos de 8:00. En el mes tiene 25:10, menos que 3 × 8:30 = 25:30, y aun así tiene 0:40 de extra: las del día de 9:10. Los dos días de 8:00 no le restan.</p><p>En la hoja de cada persona (hacé clic en su nombre en el Resumen) ves cada día con la entrada, la salida, las horas y las extra.</p></div></details>
+      <details class="faq" id="p-no-marca-llegadas-tarde-ni-faltas"><summary>¿Por qué no me marca llegadas tarde ni faltas?</summary><div><p>Porque esas personas no tienen horario cargado. El sistema compara cada entrada con la hora de entrada de ese día: sin horario no hay contra qué medir, y el día sale «Sin horario» en vez de tarde o falta. En la columna <b>Días sin horario</b> del Resumen ves a quiénes les falta.</p><p>Cargá los horarios en <b>Asistencia → Horarios</b> (o que los cargue el encargado de cada local) y volvé a bajar el Excel.</p></div></details>
+      <details class="faq" id="p-cargar-horarios-de-dias-que-pasaron"><summary>¿Puedo cargar horarios de días que ya pasaron?</summary><div><p>Vos sí: en <b>Horarios</b> elegís la semana y cargás o cambiás cualquier día, también los que pasaron. El encargado solo hasta el día anterior. Después volvé a bajar el Excel de ese mes y ya sale con las llegadas tarde y las faltas.</p></div></details>
+      <details class="faq" id="p-que-pasa-si-un-encargado-no-carga-la-semana"><summary>¿Qué pasa si un encargado no carga la semana?</summary><div><p>Esos días salen como «Sin horario»: no cuentan como falta ni como llegada tarde. En el Resumen ves cuántos días sin horario tiene cada uno, así sabés qué local no cargó. Los podés cargar vos.</p></div></details>
+      <details class="faq" id="p-puedo-cambiar-la-jornada-o-la-tolerancia"><summary>¿Puedo cambiar la jornada o la tolerancia?</summary><div><p>Sí, en <b>Asistencia → Reglas</b>, por empresa, cuando quieras. El próximo Excel ya sale con lo nuevo.</p></div></details>
+      <details class="faq" id="p-un-franco-trabajado-cuenta-como-tarde"><summary>¿Un franco trabajado cuenta como tarde?</summary><div><p>No. En la hoja sale «Franco» y las horas que trabajó se suman igual.</p></div></details>
+      <details class="faq" id="p-los-dados-de-baja-aparecen-en-el-excel"><summary>¿Los dados de baja aparecen en el Excel?</summary><div><p>Sí, en los meses en que ficharon o tenían horario y faltaron antes de irse (el día de la baja cuentan solo los turnos de antes de la hora de la baja). Si reactivás a alguien, se sacan los turnos que empezaban mientras estuvo de baja (queda registrado), así no le salen faltas; lo de antes de la baja y lo que viene queda.</p></div></details>
     </section>
 
     <section id="ejemplo">
@@ -434,55 +426,6 @@
 </div>
 
 <footer class="manual-pie">
-  <div class="pie"><span>Gerayse · Asistencia: manual para la administración</span><span>Actualizado el 30 de octubre de 2026</span></div>
+  <div class="pie"><span>Gerayse · {{ guia.titulo }}</span><span>Actualizada el {{ guia.actualizada }}</span></div>
 </footer>
-
-<button class="arriba" id="arriba" type="button" aria-label="Volver arriba">↑ Arriba</button>
-
-<script>
-  (function () {
-    var enlaces = Array.prototype.slice.call(document.querySelectorAll('.indice a[href^="#"]'));
-    var porId = {};
-    enlaces.forEach(function (a) { porId[a.getAttribute('href').slice(1)] = a; });
-    if ('IntersectionObserver' in window && enlaces.length) {
-      var obs = new IntersectionObserver(function (entradas) {
-        entradas.forEach(function (e) {
-          if (!e.isIntersecting) return;
-          enlaces.forEach(function (a) { a.classList.remove('activo'); });
-          var a = porId[e.target.id];
-          if (a) a.classList.add('activo');
-        });
-      }, { rootMargin: '-20% 0px -70% 0px' });
-      document.querySelectorAll('main section[id]').forEach(function (s) { obs.observe(s); });
-    }
-    // En el celular, el índice se cierra al elegir una sección.
-    enlaces.forEach(function (a) {
-      a.addEventListener('click', function () {
-        if (window.matchMedia('(max-width: 900px)').matches) {
-          var d = document.querySelector('.indice');
-          if (d) d.open = false;
-        }
-      });
-    });
-    var arriba = document.getElementById('arriba');
-    if (arriba) {
-      window.addEventListener('scroll', function () {
-        arriba.classList.toggle('ver', window.scrollY > 500);
-      }, { passive: true });
-      arriba.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
-    }
-    // Al imprimir, las preguntas salen abiertas.
-    var abiertas = [];
-    window.addEventListener('beforeprint', function () {
-      abiertas = Array.prototype.filter.call(document.querySelectorAll('details.faq'), function (d) { return !d.open; });
-      abiertas.forEach(function (d) { d.open = true; });
-    });
-    window.addEventListener('afterprint', function () {
-      abiertas.forEach(function (d) { d.open = false; });
-      abiertas = [];
-    });
-  })();
-</script>
-
-</body>
-</html>
+{% endblock %}

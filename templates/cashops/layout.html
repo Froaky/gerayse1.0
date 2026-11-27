@@ -458,6 +458,7 @@
               {% elif empresa_activa %}
                 <span class="chip">{{ empresa_activa.nombre }}</span>
               {% endif %}
+              <a class="chip" href="{% url 'ayuda:portada' %}" target="_blank" rel="noopener">Ayuda</a>
               <a class="chip" href="{% url 'users:account_settings' %}">{{ request.user }}</a>
               {% include "partials/theme_toggle.html" %}
               <form method="post" action="{% url 'users:logout' %}">

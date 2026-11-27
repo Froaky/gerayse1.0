@@ -1,29 +1,17 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Asistencia: manual para cajeros</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap">
-<link rel="stylesheet" href="marca/gerayse-documento.css">
-<style>
-  @page { @bottom-left { content: "Gerayse · Asistencia: manual para cajeros"; } }
-</style>
-</head>
-<body class="manual">
-
+{% extends "ayuda/base.html" %}
+{% block titulo %}{{ guia.titulo }}{% endblock %}
+{% block descripcion %}{{ guia.resumen }}{% endblock %}
+{% block cuerpo %}
 <header class="masthead">
   <div class="masthead__in">
     <div class="marca-linea"><span class="marca marca--m">G</span><b>Gerayse</b><span>Administración, tesorería y control de gestión</span></div>
-    <p class="eyebrow">Manual de uso · Asistencia · Cajeros</p>
+    <p class="eyebrow">Guía de uso · Asistencia · Cajeros</p>
     <h1>Fichar la asistencia</h1>
     <p class="bajada">Cómo fichar la entrada y la salida de tus compañeros con el carnet QR: con el celular, con un lector o tipeando el código.</p>
     <div class="pastillas">
       <span class="pastilla pastilla--viva">Sistema activo</span>
       <span class="pastilla">Para: cajeros de cada local</span>
-      <span class="pastilla">Actualizado: 26 de octubre de 2026</span>
+      <span class="pastilla">Actualizado: {{ guia.actualizada }}</span>
     </div>
   </div>
 </header>
@@ -144,12 +132,12 @@
 
     <section id="faq">
       <h2><span class="n">7</span>Preguntas frecuentes</h2>
-      <details class="faq"><summary>¿Puedo cambiar la hora de una marca?</summary><div><p>No. La hora la pone el sistema. Si hubo un error, avisale a administración.</p></div></details>
-      <details class="faq"><summary>¿Tengo que elegir si es entrada o salida?</summary><div><p>No, el sistema lo sabe solo: la primera es entrada y la siguiente, salida.</p></div></details>
-      <details class="faq"><summary>¿Qué pasa si lo escaneo dos veces?</summary><div><p>Dentro de los 2 minutos no se anota de nuevo: sale en amarillo «Ya registrada».</p></div></details>
-      <details class="faq"><summary>¿El carnet tiene datos personales?</summary><div><p>No. El QR solo tiene el código de 6 números.</p></div></details>
-      <details class="faq"><summary>¿Sirve el carnet en el celular del compañero?</summary><div><p>Sí. Que suba el brillo de la pantalla y lo muestre derecho, sin reflejos. Algunos lectores enchufados no leen pantallas: en ese caso usá la cámara o tipeá los 6 números.</p></div></details>
-      <details class="faq"><summary>¿No suena el pitido?</summary><div><p>Sacá el celular de silencio y subí el volumen. Igual el cartel de color aparece encima de la imagen.</p></div></details>
+      <details class="faq" id="p-puedo-cambiar-la-hora-de-una-marca"><summary>¿Puedo cambiar la hora de una marca?</summary><div><p>No. La hora la pone el sistema. Si hubo un error, avisale a administración.</p></div></details>
+      <details class="faq" id="p-tengo-que-elegir-si-es-entrada-o-salida"><summary>¿Tengo que elegir si es entrada o salida?</summary><div><p>No, el sistema lo sabe solo: la primera es entrada y la siguiente, salida.</p></div></details>
+      <details class="faq" id="p-que-pasa-si-lo-escaneo-dos-veces"><summary>¿Qué pasa si lo escaneo dos veces?</summary><div><p>Dentro de los 2 minutos no se anota de nuevo: sale en amarillo «Ya registrada».</p></div></details>
+      <details class="faq" id="p-el-carnet-tiene-datos-personales"><summary>¿El carnet tiene datos personales?</summary><div><p>No. El QR solo tiene el código de 6 números.</p></div></details>
+      <details class="faq" id="p-sirve-el-carnet-en-el-celular-del-companero"><summary>¿Sirve el carnet en el celular del compañero?</summary><div><p>Sí. Que suba el brillo de la pantalla y lo muestre derecho, sin reflejos. Algunos lectores enchufados no leen pantallas: en ese caso usá la cámara o tipeá los 6 números.</p></div></details>
+      <details class="faq" id="p-no-suena-el-pitido"><summary>¿No suena el pitido?</summary><div><p>Sacá el celular de silencio y subí el volumen. Igual el cartel de color aparece encima de la imagen.</p></div></details>
     </section>
 
     <section id="problemas">
@@ -171,55 +159,6 @@
 </div>
 
 <footer class="manual-pie">
-  <div class="pie"><span>Gerayse · Asistencia: manual para cajeros</span><span>Actualizado el 26 de octubre de 2026</span></div>
+  <div class="pie"><span>Gerayse · {{ guia.titulo }}</span><span>Actualizada el {{ guia.actualizada }}</span></div>
 </footer>
-
-<button class="arriba" id="arriba" type="button" aria-label="Volver arriba">↑ Arriba</button>
-
-<script>
-  (function () {
-    var enlaces = Array.prototype.slice.call(document.querySelectorAll('.indice a[href^="#"]'));
-    var porId = {};
-    enlaces.forEach(function (a) { porId[a.getAttribute('href').slice(1)] = a; });
-    if ('IntersectionObserver' in window && enlaces.length) {
-      var obs = new IntersectionObserver(function (entradas) {
-        entradas.forEach(function (e) {
-          if (!e.isIntersecting) return;
-          enlaces.forEach(function (a) { a.classList.remove('activo'); });
-          var a = porId[e.target.id];
-          if (a) a.classList.add('activo');
-        });
-      }, { rootMargin: '-20% 0px -70% 0px' });
-      document.querySelectorAll('main section[id]').forEach(function (s) { obs.observe(s); });
-    }
-    // En el celular, el índice se cierra al elegir una sección.
-    enlaces.forEach(function (a) {
-      a.addEventListener('click', function () {
-        if (window.matchMedia('(max-width: 900px)').matches) {
-          var d = document.querySelector('.indice');
-          if (d) d.open = false;
-        }
-      });
-    });
-    var arriba = document.getElementById('arriba');
-    if (arriba) {
-      window.addEventListener('scroll', function () {
-        arriba.classList.toggle('ver', window.scrollY > 500);
-      }, { passive: true });
-      arriba.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
-    }
-    // Al imprimir, las preguntas salen abiertas.
-    var abiertas = [];
-    window.addEventListener('beforeprint', function () {
-      abiertas = Array.prototype.filter.call(document.querySelectorAll('details.faq'), function (d) { return !d.open; });
-      abiertas.forEach(function (d) { d.open = true; });
-    });
-    window.addEventListener('afterprint', function () {
-      abiertas.forEach(function (d) { d.open = false; });
-      abiertas = [];
-    });
-  })();
-</script>
-
-</body>
-</html>
+{% endblock %}

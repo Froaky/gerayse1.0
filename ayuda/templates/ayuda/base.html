@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+{% include "partials/theme_boot.html" %}
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{% block titulo %}Guías de uso{% endblock %} | Gerayse</title>
+<meta name="description" content="{% block descripcion %}Qué hace Gerayse y cómo se usa: guías para la administración, los encargados y los cajeros.{% endblock %}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@500;600&display=swap">
+<style>{{ hoja }}</style>
+{% if guia %}<style>@page { @bottom-left { content: "Gerayse · {{ guia.titulo }}"; } }</style>{% endif %}
+</head>
+<body class="manual">
+
+<header class="sitio">
+  <div class="sitio__in">
+    <a class="sitio__marca" href="{% url 'ayuda:portada' %}"><span class="marca marca--s">G</span><b>Gerayse</b><span>Guías de uso</span></a>
+    <nav class="sitio__nav" aria-label="Secciones de las guías">
+      <a href="{% url 'ayuda:portada' %}"{% if seccion == "portada" %} aria-current="page"{% endif %}>Qué es Gerayse</a>
+      <a href="{% url 'ayuda:portada' %}#guias"{% if seccion == "guia" %} aria-current="page"{% endif %}>Guías</a>
+      <a href="{% url 'ayuda:portada' %}#preguntas">Preguntas frecuentes</a>
+    </nav>
+    <div class="sitio__acciones">
+      {% if seccion != "portada" %}
+        <form class="buscador" action="{% url 'ayuda:buscar' %}" method="get" role="search">
+          <input type="search" name="q" value="{{ q }}" placeholder="Buscar en las guías" aria-label="Buscar en las guías">
+          <button type="submit">Buscar</button>
+        </form>
+      {% endif %}
+      {% if request.user.is_authenticated %}
+        <a class="sitio__entrar" href="{% url 'cashops:dashboard' %}">Volver al sistema</a>
+      {% else %}
+        <a class="sitio__entrar" href="{% url 'users:login' %}">Ingresar</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+{% block cuerpo %}{% endblock %}
+
+<button class="arriba" id="arriba" type="button" aria-label="Volver arriba">↑ Arriba</button>
+
+<script>
+  (function () {
+    var enlaces = Array.prototype.slice.call(document.querySelectorAll('.indice a[href^="#"]'));
+    var porId = {};
+    enlaces.forEach(function (a) { porId[a.getAttribute('href').slice(1)] = a; });
+    if ('IntersectionObserver' in window && enlaces.length) {
+      var obs = new IntersectionObserver(function (entradas) {
+        entradas.forEach(function (e) {
+          if (!e.isIntersecting) return;
+          enlaces.forEach(function (a) { a.classList.remove('activo'); });
+          var a = porId[e.target.id];
+          if (a) a.classList.add('activo');
+        });
+      }, { rootMargin: '-20% 0px -70% 0px' });
+      document.querySelectorAll('main section[id]').forEach(function (s) { obs.observe(s); });
+    }
+    // En el celular, el índice se cierra al elegir una sección.
+    enlaces.forEach(function (a) {
+      a.addEventListener('click', function () {
+        if (window.matchMedia('(max-width: 900px)').matches) {
+          var d = document.querySelector('.indice');
+          if (d) d.open = false;
+        }
+      });
+    });
+    // Un enlace a una pregunta (desde la portada o el buscador) la abre.
+    function abrirPregunta() {
+      var id = decodeURIComponent(window.location.hash.slice(1));
+      var pregunta = id && document.getElementById(id);
+      if (pregunta && pregunta.matches('details.faq')) {
+        pregunta.open = true;
+        pregunta.scrollIntoView();
+      }
+    }
+    abrirPregunta();
+    window.addEventListener('hashchange', abrirPregunta);
+    var arriba = document.getElementById('arriba');
+    if (arriba) {
+      window.addEventListener('scroll', function () {
+        arriba.classList.toggle('ver', window.scrollY > 500);
+      }, { passive: true });
+      arriba.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+    }
+    // Al imprimir, las preguntas salen abiertas.
+    var abiertas = [];
+    window.addEventListener('beforeprint', function () {
+      abiertas = Array.prototype.filter.call(document.querySelectorAll('details.faq'), function (d) { return !d.open; });
+      abiertas.forEach(function (d) { d.open = true; });
+    });
+    window.addEventListener('afterprint', function () {
+      abiertas.forEach(function (d) { d.open = false; });
+      abiertas = [];
+    });
+  })();
+</script>
+</body>
+</html>
