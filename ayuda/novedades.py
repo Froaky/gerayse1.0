@@ -53,6 +53,16 @@ class Novedad:
 # De la más nueva a la más vieja.
 NOVEDADES = [
     Novedad(
+        date(2026, 11, 30),
+        "asistencia",
+        "Cargar horarios de días pasados",
+        "Administración puede habilitar que los encargados carguen los horarios de días que ya "
+        "pasaron, desde una fecha. Sirve para completar un mes que arrancó sin horarios. Cuando "
+        "terminan, se vuelve a cerrar.",
+        "asistencia-administracion",
+        "horarios",
+    ),
+    Novedad(
         date(2026, 11, 27),
         "caja",
         "Guía de caja para cajeros",
