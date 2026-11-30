@@ -23,8 +23,8 @@ from django.utils import timezone
 from users.models import PermissionModule, UserPermission
 
 from .alcance import locales_de_horarios
-from .horarios import Celda, CeldaInvalida, leer_celda, lunes_de
-from .models import Horario, HorarioCambio
+from .horarios import Celda, CeldaInvalida, dia_editable, leer_celda, lunes_de
+from .models import Horario, HorarioCambio, ReglasAsistencia
 from .respaldo import generar_respaldo, restaurar_respaldo
 from .services import copiar_semana_anterior, guardar_reglas, guardar_semana
 from .tests_padron import PadronTestCase
@@ -499,3 +499,108 @@ class RespaldoDeHorariosTests(GrillaTestCase):
         self.assertEqual(resultado.cantidades["Horario"], 2)
         self.assertEqual(resultado.cantidades["HorarioCambio"], 2)
         self.assertEqual(self._horario(self.juan, self.proxima).entradas, (time(8), time(17)))
+
+
+class CargaParaAtrasTests(GrillaTestCase):
+    """Ajuste a D18 (30/11/2026, pedido de Tais): administracion puede habilitar
+    que los encargados carguen dias pasados desde una fecha, y despues cerrarlo.
+
+    Riesgos: que la ventana abra dias anteriores a la fecha, que la de una empresa
+    abra los locales de otra, que quede abierta despues de borrarla, o que lo
+    cargado hacia atras no quede en el historial."""
+
+    def setUp(self):
+        super().setUp()
+        self.desde = self.pasada  # el lunes de la semana pasada
+
+    def _habilitar(self, desde, empresa=None):
+        guardar_reglas(
+            actor=self.admin, empresa=empresa or self.armadi, jornada_minutos=510,
+            tolerancia_mensual_minutos=30, horarios_pasados_desde=desde,
+        )
+
+    def test_la_regla_de_los_dias(self):
+        hoy = date(2026, 11, 30)
+        desde = date(2026, 11, 1)
+        casos = [
+            (date(2026, 10, 31), False),
+            (date(2026, 11, 1), True),
+            (date(2026, 11, 15), True),
+            (hoy, True),
+            (date(2026, 12, 1), True),
+        ]
+        for dia, esperado in casos:
+            with self.subTest(dia=dia):
+                self.assertEqual(dia_editable(dia, administra=False, hoy=hoy, desde=desde), esperado)
+        # Sin fecha, la regla de siempre: solo de mañana en adelante.
+        self.assertFalse(dia_editable(date(2026, 11, 15), administra=False, hoy=hoy))
+        self.assertFalse(dia_editable(hoy, administra=False, hoy=hoy))
+        self.assertTrue(dia_editable(date(2026, 10, 1), administra=True, hoy=hoy, desde=desde))
+
+    def test_con_la_ventana_carga_la_semana_pasada_y_queda_en_el_historial(self):
+        self._habilitar(self.desde)
+        self._login(self.encargado, [self.armadi])
+        pagina = self._get(self.pasada)
+        self.assertContains(pagina, 'id="carga-para-atras"')
+        self.assertContains(pagina, f"desde el {self.desde:%d/%m/%Y}")
+        casilla = pagina.content.decode()
+        casilla = casilla[casilla.index(f'name="{self._celda(self.juan, self.pasada)}"'):]
+        self.assertNotIn("disabled", casilla[: casilla.index(">")])
+
+        response = self._post(self.pasada, {(self.juan, self.pasada): "8", (self.ana, self.pasada + timedelta(days=2)): "F"})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(self._horario(self.juan, self.pasada).entradas, (time(8),))
+        self.assertTrue(self._horario(self.ana, self.pasada + timedelta(days=2)).franco)
+        self.assertEqual(self._horario(self.juan, self.pasada).cargado_por, self.encargado)
+        cambio = HorarioCambio.objects.get(empleado=self.juan, fecha=self.pasada)
+        self.assertEqual((cambio.antes, cambio.despues, cambio.cambiado_por), ("", "8:00", self.encargado))
+
+    def test_antes_de_la_fecha_sigue_cerrado(self):
+        self._habilitar(self.pasada + timedelta(days=3))  # el jueves de la semana pasada
+        self._login(self.encargado, [self.armadi])
+        response = self._post(self.pasada, {(self.juan, self.pasada): "8"})
+        self.assertEqual(response.status_code, 403)
+        self.assertContains(response, f"Los días anteriores al {self.pasada + timedelta(days=3):%d/%m/%Y}", status_code=403)
+        self.assertFalse(Horario.objects.exists())
+        with self.assertRaises(PermissionDenied):
+            guardar_semana(
+                actor=self.encargado, sucursal=self.centro, lunes=self.pasada,
+                celdas={(self.juan.pk, self.pasada + timedelta(days=2)): Celda(franco=True)},
+            )
+        # El jueves si.
+        jueves = self.pasada + timedelta(days=3)
+        guardar_semana(actor=self.encargado, sucursal=self.centro, lunes=self.pasada, celdas={(self.juan.pk, jueves): Celda(franco=True)})
+        self.assertTrue(self._horario(self.juan, jueves).franco)
+
+    def test_la_ventana_de_otra_empresa_no_abre_este_local(self):
+        self._habilitar(self.desde, empresa=self.mapogo)
+        self._login(self.encargado, [self.armadi])
+        self.assertEqual(self._post(self.pasada, {(self.juan, self.pasada): "8"}).status_code, 403)
+        self.assertNotContains(self._get(self.pasada), 'id="carga-para-atras"')
+        self.assertFalse(Horario.objects.exists())
+
+    def test_borrar_la_fecha_la_vuelve_a_cerrar_y_lo_cargado_queda(self):
+        self._habilitar(self.desde)
+        guardar_semana(actor=self.encargado, sucursal=self.centro, lunes=self.pasada, celdas={(self.juan.pk, self.pasada): Celda(entradas=(time(9),))})
+        self._habilitar(None)
+        self.assertIsNone(ReglasAsistencia.objects.get(empresa=self.armadi).horarios_pasados_desde)
+        with self.assertRaises(PermissionDenied):
+            guardar_semana(actor=self.encargado, sucursal=self.centro, lunes=self.pasada, celdas={(self.juan.pk, self.pasada): Celda()})
+        self.assertEqual(self._horario(self.juan, self.pasada).entradas, (time(9),))
+
+    def test_copiar_hacia_atras_llena_los_dias_de_la_ventana(self):
+        anterior = self.pasada - timedelta(days=7)
+        guardar_semana(
+            actor=self.admin, sucursal=self.centro, lunes=anterior,
+            celdas={(self.juan.pk, anterior + timedelta(days=n)): Celda(entradas=(time(8),)) for n in range(7)},
+        )
+        self._habilitar(self.desde)
+        self.assertEqual(copiar_semana_anterior(actor=self.encargado, sucursal=self.centro, lunes=self.pasada), 7)
+        self.assertEqual(Horario.objects.filter(empleado=self.juan, fecha__gte=self.pasada, fecha__lt=self.pasada + timedelta(days=7)).count(), 7)
+
+    def test_administracion_ve_el_aviso_con_el_enlace_a_reglas(self):
+        self._habilitar(self.desde)
+        self._login(self.admin, [self.armadi])
+        pagina = self._get(self.pasada)
+        self.assertContains(pagina, "Los encargados de ARMADI pueden cargar días pasados")
+        self.assertContains(pagina, reverse("asistencia:reglas"))

@@ -5,11 +5,15 @@ Riesgos que cubre:
 - que una jornada mal escrita o fuera de rango se guarde;
 - que se puedan ver o guardar las reglas de una empresa fuera del alcance;
 - que quien solo ficha cambie las reglas;
-- que no quede registrado quien las cambio.
+- que no quede registrado quien las cambio;
+- que la fecha de carga hacia atras se guarde en el futuro, o que guardar la jornada la borre sin querer.
 """
+
+from datetime import date, timedelta
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.urls import reverse
+from django.utils import timezone
 
 from .models import JORNADA_INICIAL_MINUTOS, TOLERANCIA_INICIAL_MINUTOS, ReglasAsistencia
 from .services import guardar_reglas
@@ -17,13 +21,14 @@ from .tests_padron import PadronTestCase
 
 
 class ReglasTests(PadronTestCase):
-    def _guardar(self, empresa, jornada="9:00", tolerancia="15"):
+    def _guardar(self, empresa, jornada="9:00", tolerancia="15", desde=""):
         return self.client.post(
             reverse("asistencia:reglas"),
             {
                 "empresa": empresa.pk,
                 f"empresa-{empresa.pk}-jornada": jornada,
                 f"empresa-{empresa.pk}-tolerancia": tolerancia,
+                f"empresa-{empresa.pk}-horarios_pasados_desde": desde,
             },
         )
 
@@ -104,3 +109,48 @@ class ReglasTests(PadronTestCase):
     def test_el_inicio_lleva_a_reglas(self):
         self._login(self.admin, [self.armadi])
         self.assertContains(self.client.get(reverse("asistencia:inicio")), reverse("asistencia:reglas"))
+
+
+class CargaParaAtrasEnReglasTests(PadronTestCase):
+    def _guardar(self, desde, empresa=None):
+        empresa = empresa or self.armadi
+        return self.client.post(
+            reverse("asistencia:reglas"),
+            {
+                "empresa": empresa.pk,
+                f"empresa-{empresa.pk}-jornada": "8:30",
+                f"empresa-{empresa.pk}-tolerancia": "30",
+                f"empresa-{empresa.pk}-horarios_pasados_desde": desde,
+            },
+        )
+
+    def test_se_pone_se_ve_y_se_borra(self):
+        self._login(self.admin, [self.armadi])
+        self.assertRedirects(self._guardar("2026-11-01"), reverse("asistencia:reglas"))
+        self.assertEqual(ReglasAsistencia.objects.get(empresa=self.armadi).horarios_pasados_desde, date(2026, 11, 1))
+        self.assertContains(self.client.get(reverse("asistencia:reglas")), 'value="2026-11-01"')
+        self.assertRedirects(self._guardar(""), reverse("asistencia:reglas"))
+        self.assertIsNone(ReglasAsistencia.objects.get(empresa=self.armadi).horarios_pasados_desde)
+
+    def test_una_fecha_futura_o_mal_escrita_no_se_guarda(self):
+        self._login(self.admin, [self.armadi])
+        manana = timezone.localdate() + timedelta(days=1)
+        for valor in (manana.isoformat(), "abc", "2026-13-01"):
+            with self.subTest(valor=valor):
+                self.assertEqual(self._guardar(valor).status_code, 400)
+        self.assertContains(self._guardar(manana.isoformat()), "Tiene que ser hoy o un día pasado.", status_code=400)
+        self.assertFalse(ReglasAsistencia.objects.exists())
+        with self.assertRaises(ValidationError):
+            guardar_reglas(
+                actor=self.admin, empresa=self.armadi, jornada_minutos=510,
+                tolerancia_mensual_minutos=30, horarios_pasados_desde=manana,
+            )
+
+    def test_guardar_solo_la_jornada_desde_el_servicio_no_borra_la_fecha(self):
+        guardar_reglas(
+            actor=self.admin, empresa=self.armadi, jornada_minutos=510,
+            tolerancia_mensual_minutos=30, horarios_pasados_desde=date(2026, 11, 1),
+        )
+        guardar_reglas(actor=self.admin, empresa=self.armadi, jornada_minutos=540, tolerancia_mensual_minutos=30)
+        reglas = ReglasAsistencia.objects.get(empresa=self.armadi)
+        self.assertEqual((reglas.jornada_minutos, reglas.horarios_pasados_desde), (540, date(2026, 11, 1)))

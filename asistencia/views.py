@@ -22,7 +22,16 @@ from .carnets import (
 )
 from .excel import CONTENT_TYPE_XLSX, generar_excel, jornadas_del_mes, ventana_del_mes
 from .fichaje import Fichaje, Resultado, fichar
-from .horarios import DIAS, Celda, CeldaInvalida, dia_editable, dias_de_la_semana, leer_celda, lunes_de
+from .horarios import (
+    DIAS,
+    Celda,
+    CeldaInvalida,
+    dia_editable,
+    dias_de_la_semana,
+    leer_celda,
+    lunes_de,
+    mensaje_de_dia_cerrado,
+)
 from .forms import (
     AnularCarnetForm,
     AnularMarcaForm,
@@ -54,6 +63,7 @@ from .services import (
     agregar_marca,
     anular_carnet,
     anular_marca,
+    carga_para_atras_desde,
     copiar_semana_anterior,
     crear_empleado,
     dar_de_baja_empleado,
@@ -600,7 +610,11 @@ def _form_reglas(reglas: ReglasAsistencia, datos=None) -> ReglasForm:
     return ReglasForm(
         datos,
         prefix=f"empresa-{reglas.empresa_id}",
-        initial={"jornada": reglas.jornada_texto, "tolerancia": reglas.tolerancia_mensual_minutos},
+        initial={
+            "jornada": reglas.jornada_texto,
+            "tolerancia": reglas.tolerancia_mensual_minutos,
+            "horarios_pasados_desde": reglas.horarios_pasados_desde,
+        },
     )
 
 
@@ -627,9 +641,10 @@ def reglas(request):
                     empresa=empresa,
                     jornada_minutos=form.cleaned_data["jornada"],
                     tolerancia_mensual_minutos=form.cleaned_data["tolerancia"],
+                    horarios_pasados_desde=form.cleaned_data["horarios_pasados_desde"],
                 )
             except ValidationError as error:
-                form.add_error(None, _mensaje_de_error(error))
+                _volcar_error(form, error)
             else:
                 messages.success(request, f"Reglas de {empresa.nombre} guardadas.")
                 return redirect("asistencia:reglas")
@@ -707,6 +722,7 @@ def horarios(request):
     dias = dias_de_la_semana(lunes)
     administra = can_administrar(request.user)
     hoy = timezone.localdate()
+    desde = carga_para_atras_desde(local)
     empleados = list(empleados_de_la_grilla(local))
     valores, vistos, errores, avisos = {}, {}, {}, []
     status = 200
@@ -727,7 +743,7 @@ def horarios(request):
         celdas, originales, vieja, cerrada = {}, {}, False, False
         # Lo guardado hoy en los dias cerrados (para quien administra no hay): si lo
         # escrito ya es eso, no hay nada que frenar.
-        dias_cerrados = [dia for dia in dias if not dia_editable(dia, administra=administra, hoy=hoy)]
+        dias_cerrados = [dia for dia in dias if not dia_editable(dia, administra=administra, hoy=hoy, desde=desde)]
         guardados = {
             (h.empleado_id, h.fecha): Celda.de_horario(h).texto
             for h in Horario.objects.filter(empleado__in=empleados, fecha__in=dias_cerrados)
@@ -775,7 +791,7 @@ def horarios(request):
             )
             return redirect(_url_horarios(local, lunes))
         if cerrada:
-            avisos.append("Hoy y los días anteriores solo los cambia administración. No se guardó nada de la semana.")
+            avisos.append(f"{mensaje_de_dia_cerrado(desde)} No se guardó nada de la semana.")
             status = 403
         if errores:
             avisos.append("Hay casillas que no se entienden: están marcadas en rojo. No se guardó nada de la semana.")
@@ -818,7 +834,7 @@ def horarios(request):
             nombre = _nombre_celda(empleado.pk, dia)
             horario = existentes.get((empleado.pk, dia))
             actual = Celda.de_horario(horario).texto
-            bloqueada = not dia_editable(dia, administra=administra, hoy=hoy)
+            bloqueada = not dia_editable(dia, administra=administra, hoy=hoy, desde=desde)
             valor, original = valores.get(nombre, actual), vistos.get(nombre, actual)
             if bloqueada:
                 # Un dia que se cerro mientras cargaba: se muestra lo guardado y, si la
@@ -852,7 +868,12 @@ def horarios(request):
             }
         )
     cabecera = [
-        {"dia": dia, "nombre": DIAS[dia.weekday()], "bloqueado": not dia_editable(dia, administra=administra, hoy=hoy), "hoy": dia == hoy}
+        {
+            "dia": dia,
+            "nombre": DIAS[dia.weekday()],
+            "bloqueado": not dia_editable(dia, administra=administra, hoy=hoy, desde=desde),
+            "hoy": dia == hoy,
+        }
         for dia in dias
     ]
     return render(
@@ -873,6 +894,7 @@ def horarios(request):
             "sin_guardar": sin_guardar,
             "administra": administra,
             "hay_cerradas": any(c["bloqueado"] for c in cabecera),
+            "carga_para_atras_desde": desde,
         },
         status=status,
     )

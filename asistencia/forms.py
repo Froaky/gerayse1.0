@@ -202,6 +202,15 @@ class ReglasForm(forms.Form):
         max_value=24 * 60,
         help_text="Cuántos minutos tarde, sumados en todo el mes, se aceptan antes de marcarlo.",
     )
+    horarios_pasados_desde = forms.DateField(
+        label="Los encargados cargan días pasados desde",
+        required=False,
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        help_text=(
+            "Vacío es la regla de siempre: el encargado carga solo de mañana en adelante. Con una fecha, "
+            "también carga los días pasados desde ese día. Borrala cuando terminen de cargar."
+        ),
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

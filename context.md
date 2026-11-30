@@ -4,6 +4,29 @@ Last updated: 2026-10-21
 
 ## Current Session
 
+### Horarios: los encargados cargan dias pasados desde una fecha (2026-11-30)
+
+- Pedido de Tais (30/11, wpp): que los encargados carguen los horarios desde el 1/11, porque la
+  grilla no los deja cargar para atras. D18 lo cierra a proposito (hoy y lo pasado, solo quien
+  administra). Mateo le ofrecio habilitarlo y ella pidio "dale acceso y despues que todos carguen
+  lo volvemos a restringir".
+- Produccion al 30/11: 6 cajeros con el permiso de horarios (uno por local: Vivre, Centro,
+  Belgrano 1 y 2, Terminal, Yo Helados; Oveja Negra sin nadie); 256 horarios, todos desde el
+  30/11 (Vivre y Centro).
+- Decision (OPTIMA, sin tocar a quien no la usa): `ReglasAsistencia.horarios_pasados_desde`
+  (migracion `asistencia/0011`, nullable). La pone y la borra quien administra en Asistencia ->
+  Reglas; no puede ser futura. `dia_editable(..., desde=)`: el encargado edita `dia > hoy` o
+  `dia >= desde`. La fecha se lee en el servicio (`carga_para_atras_desde(sucursal)`, de la
+  empresa del local) al guardar y al copiar, no solo en la vista. `guardar_reglas` recibe la
+  fecha con un centinela `SIN_CAMBIOS`: llamarlo sin ella no la borra.
+- La grilla muestra el aviso: al encargado, desde que fecha puede; a administracion, que esta
+  abierto y el enlace a Reglas para cerrarlo. Lo cargado queda en `HorarioCambio`.
+- Riesgo dicho en la guia: con la ventana abierta el encargado puede cargar un horario despues de
+  ver la marca. Abrirla solo el tiempo necesario.
+- Guias de asistencia (administracion y encargados) actualizadas, con pregunta frecuente nueva.
+- Tests: `asistencia.tests_horarios.CargaParaAtrasTests` (7) y
+  `asistencia.tests_reglas.CargaParaAtrasEnReglasTests` (3).
+
 ### /docs/: recorrido con pantallas, novedades y ayuda de cada pantalla (2026-11-27)
 
 - Pedido de Mateo ("mandarle mecha a la pagina de docs"), sobre lo publicado ese mismo dia. La

@@ -153,6 +153,9 @@ construir un servicio, hosting ni base aparte.
     ficha asistencia"); quien administra ve todos los de su alcance;
   - el encargado carga y cambia hasta el dia anterior; el dia mismo y los pasados solo quien
     administra. Todo cambio queda registrado (quien, cuando, antes y despues);
+    ajuste 2026-11-30 (pedido de Tais, OK de Mateo): quien administra puede poner en Reglas una
+    fecha "Los encargados cargan dias pasados desde"; mientras esta, el encargado tambien carga
+    desde esa fecha. Se borra cuando terminan y vuelve la regla de arriba;
   - el horario es del empleado, no del local: si cubre en otro local, la marca se compara igual.
   Reglas de calculo (dominio en `asistencia/resumen.py`, el Excel solo lo muestra):
   - horas extra del dia = horas del dia - jornada de su empresa, si da positivo;

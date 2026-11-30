@@ -40,6 +40,15 @@
   {% else %}
     <section class="card mt-16">
       <p class="muted">Escribí la hora de entrada (<b>8</b> o <b>8:30</b>), dos si tiene turno cortado (<b>8 17</b>), o <b>F</b> si tiene franco. Vacío es sin horario: ese día no cuenta como falta ni como llegada tarde.{% if hay_cerradas and not administra %} Los días en gris ya no se pueden cambiar; si hace falta, pedíselo a administración.{% endif %}</p>
+      {% if carga_para_atras_desde %}
+        <div class="aviso-carga mt-8" id="carga-para-atras">
+          {% if administra %}
+            Los encargados de {{ local.empresa.nombre }} pueden cargar días pasados desde el {{ carga_para_atras_desde|date:"d/m/Y" }}. Cuando terminen, borrá esa fecha en <a href="{% url 'asistencia:reglas' %}">Reglas</a>.
+          {% else %}
+            Administración habilitó cargar días pasados desde el {{ carga_para_atras_desde|date:"d/m/Y" }}: podés completar los horarios de esos días. Lo que cargues cuenta para las llegadas tarde y las faltas.
+          {% endif %}
+        </div>
+      {% endif %}
       {% if avisos or errores %}
         <ul class="errors mt-8" id="avisos-grilla">
           {% for aviso in avisos %}
@@ -104,6 +113,7 @@
 
   <style>
     .horarios-filtro { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+    .aviso-carga { padding: 10px 12px; border: 1px solid var(--info-line); border-left: 3px solid var(--info); border-radius: 4px; background: var(--info-bg); }
     .horarios-filtro .field { flex: 1 1 220px; max-width: 360px; }
     .horarios-semana { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
     .horarios-copiar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }

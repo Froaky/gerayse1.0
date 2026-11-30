@@ -95,7 +95,7 @@ GUIAS = [
         "asistencia",
         "Administración",
         "Padrón, carnets, cómo va cada local, corregir marcas, horarios, reglas y el Excel del mes.",
-        "27 de noviembre de 2026",
+        "30 de noviembre de 2026",
     ),
     Guia(
         "asistencia-encargados",
@@ -103,7 +103,7 @@ GUIAS = [
         "asistencia",
         "Encargados de local",
         "Cargar los horarios de la semana de tu local en la grilla.",
-        "30 de octubre de 2026",
+        "30 de noviembre de 2026",
     ),
     Guia(
         "asistencia-cajeros",

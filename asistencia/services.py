@@ -11,7 +11,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
-from .horarios import Celda, dia_editable, dias_de_la_semana
+from .horarios import Celda, dia_editable, dias_de_la_semana, mensaje_de_dia_cerrado
 from .models import CarnetAnulado, Empleado, Horario, HorarioCambio, Marca, ReglasAsistencia, nuevo_codigo_carnet
 from .permissions import can_administrar, ensure_administrar, ensure_cargar_horarios
 
@@ -218,9 +218,21 @@ def anular_marca(*, actor, marca: Marca, motivo: str) -> Marca:
     return marca
 
 
+# Para llamar a guardar_reglas sin tocar la fecha de carga hacia atras.
+SIN_CAMBIOS = object()
+
+
 @transaction.atomic
-def guardar_reglas(*, actor, empresa, jornada_minutos: int, tolerancia_mensual_minutos: int) -> ReglasAsistencia:
-    """Reglas de calculo de una empresa (EP-14 D18 / US-14.10)."""
+def guardar_reglas(
+    *,
+    actor,
+    empresa,
+    jornada_minutos: int,
+    tolerancia_mensual_minutos: int,
+    horarios_pasados_desde=SIN_CAMBIOS,
+) -> ReglasAsistencia:
+    """Reglas de calculo de una empresa (EP-14 D18 / US-14.10), y desde que fecha
+    pueden sus encargados cargar dias pasados (None: solo de mañana en adelante)."""
     _require_actor(actor)
     ensure_administrar(actor)
     _ensure_empresa_permitida(actor, empresa)
@@ -231,11 +243,25 @@ def guardar_reglas(*, actor, empresa, jornada_minutos: int, tolerancia_mensual_m
     reglas = ReglasAsistencia.objects.select_for_update(of=("self",)).get(pk=reglas.pk)
     reglas.jornada_minutos = jornada_minutos
     reglas.tolerancia_mensual_minutos = tolerancia_mensual_minutos
+    if horarios_pasados_desde is not SIN_CAMBIOS:
+        if horarios_pasados_desde is not None and horarios_pasados_desde > timezone.localdate():
+            raise ValidationError({"horarios_pasados_desde": "Tiene que ser hoy o un día pasado."})
+        reglas.horarios_pasados_desde = horarios_pasados_desde
     reglas.actualizado_por = actor
     reglas.actualizado_en = timezone.now()
     reglas.full_clean()
     reglas.save()
     return reglas
+
+
+def carga_para_atras_desde(sucursal):
+    """Desde que fecha los encargados de ese local pueden cargar dias pasados
+    (Reglas de su empresa), o None si no esta habilitado."""
+    return (
+        ReglasAsistencia.objects.filter(empresa_id=sucursal.empresa_id)
+        .values_list("horarios_pasados_desde", flat=True)
+        .first()
+    )
 
 
 def empleados_de_la_grilla(sucursal):
@@ -315,6 +341,7 @@ def guardar_semana(*, actor, sucursal, lunes, celdas: dict, originales=None, hoy
     administra = _ensure_local_de_horarios(actor, sucursal)
     _bloquear_grilla(sucursal)
     hoy = hoy or timezone.localdate()
+    desde = carga_para_atras_desde(sucursal)
     originales = originales or {}
     dias = set(dias_de_la_semana(lunes))
     empleados = {e.pk: e for e in empleados_de_la_grilla(sucursal)}
@@ -336,8 +363,8 @@ def guardar_semana(*, actor, sucursal, lunes, celdas: dict, originales=None, hoy
             # Ya esta como lo quiere: un doble envio, o el otro cargo lo mismo.
             continue
         # Un dia cerrado frena antes que un choque: volver a guardar no lo arreglaria.
-        if not dia_editable(clave[1], administra=administra, hoy=hoy):
-            raise PermissionDenied("Hoy y los días anteriores solo los cambia administración.")
+        if not dia_editable(clave[1], administra=administra, hoy=hoy, desde=desde):
+            raise PermissionDenied(mensaje_de_dia_cerrado(desde))
         if clave in originales and originales[clave] != actual:
             conflictos[clave] = actual
             continue
@@ -358,7 +385,8 @@ def copiar_semana_anterior(*, actor, sucursal, lunes, hoy=None) -> int:
     _bloquear_grilla(sucursal)
     hoy = hoy or timezone.localdate()
     empleados = list(empleados_de_la_grilla(sucursal))
-    dias = [d for d in dias_de_la_semana(lunes) if dia_editable(d, administra=administra, hoy=hoy)]
+    desde = carga_para_atras_desde(sucursal)
+    dias = [d for d in dias_de_la_semana(lunes) if dia_editable(d, administra=administra, hoy=hoy, desde=desde)]
     ocupados = set(
         Horario.objects.filter(empleado__in=empleados, fecha__in=dias).order_by().values_list("empleado_id", "fecha")
     )

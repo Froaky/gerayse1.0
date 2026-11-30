@@ -251,6 +251,15 @@ class ReglasAsistencia(models.Model):
         default=TOLERANCIA_INICIAL_MINUTOS,
         validators=[MaxValueValidator(24 * 60)],
     )
+    # D18 dice que el encargado carga solo de mañana en adelante. Con fecha, tambien
+    # carga los dias pasados desde esa fecha: sirve para cargar un mes que arranco sin
+    # horarios (pedido de Tais del 30/11/2026). La pone y la borra quien administra;
+    # cada cambio de horario igual queda en el historial. Vacia: la regla de siempre.
+    horarios_pasados_desde = models.DateField(
+        "Los encargados cargan días pasados desde",
+        null=True,
+        blank=True,
+    )
     actualizado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,

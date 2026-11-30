@@ -109,7 +109,16 @@ def dias_de_la_semana(lunes: date) -> list[date]:
     return [lunes + timedelta(days=n) for n in range(7)]
 
 
-def dia_editable(dia: date, *, administra: bool, hoy: date) -> bool:
+def dia_editable(dia: date, *, administra: bool, hoy: date, desde: date | None = None) -> bool:
     """El encargado carga y cambia hasta el dia anterior: hoy y lo pasado ya
-    cuentan para tardanzas y faltas. Quien administra puede corregir cualquier dia."""
-    return administra or dia > hoy
+    cuentan para tardanzas y faltas. Quien administra puede corregir cualquier dia.
+
+    `desde`: si administracion habilito cargar dias pasados (Reglas), el encargado
+    tambien puede desde esa fecha; lo anterior sigue cerrado."""
+    return administra or dia > hoy or (desde is not None and dia >= desde)
+
+
+def mensaje_de_dia_cerrado(desde: date | None) -> str:
+    if desde is not None:
+        return f"Los días anteriores al {desde:%d/%m/%Y} solo los cambia administración."
+    return "Hoy y los días anteriores solo los cambia administración."
