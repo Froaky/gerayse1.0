@@ -189,6 +189,29 @@ class Caja(models.Model):
         )["total"] or Decimal("0.00")
         return self.monto_inicial + ingresos - egresos
 
+    def saldo_esperado_segun(self, movimientos) -> Decimal:
+        """El mismo saldo que `saldo_esperado`, sumado en memoria.
+
+        `movimientos` tienen que ser TODOS los de la caja, ya leidos (por ejemplo
+        con un prefetch). Es para los listados: `saldo_esperado` hace dos
+        consultas por caja. La regla es la de arriba y hay un test que exige que
+        den lo mismo (`cashops.tests_seguimiento`): si cambia una, cambia la otra.
+        """
+        ingresos = Decimal("0.00")
+        egresos = Decimal("0.00")
+        for movimiento in movimientos:
+            if (
+                not movimiento.impacta_saldo_caja
+                or movimiento.estado != MovimientoCaja.Estado.REGISTRADO
+                or movimiento.tipo == MovimientoCaja.Tipo.APERTURA
+            ):
+                continue
+            if movimiento.sentido == MovimientoCaja.Sentido.INGRESO:
+                ingresos += movimiento.monto
+            elif movimiento.sentido == MovimientoCaja.Sentido.EGRESO:
+                egresos += movimiento.monto
+        return self.monto_inicial + ingresos - egresos
+
     def __str__(self) -> str:
         return f"Caja {self.id} - {self.usuario}"
 

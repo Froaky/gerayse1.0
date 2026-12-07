@@ -107,8 +107,10 @@ def get_cash_movement_type_label(tipo: str, channel_map: dict[str, str] | None =
     return MOVEMENT_TYPE_LABELS.get(tipo, tipo.replace("_", " ").title())
 
 
-def build_box_sales_breakdown(movements) -> dict:
-    channel_map = get_income_channel_map()
+def build_box_sales_breakdown(movements, channel_map: dict[str, str] | None = None) -> dict:
+    # Un listado de muchas cajas lee los canales una sola vez y los pasa.
+    if channel_map is None:
+        channel_map = get_income_channel_map()
     grouped_totals = defaultdict(lambda: Decimal("0.00"))
     breakdown_movements = []
     total = Decimal("0.00")

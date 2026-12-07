@@ -41,7 +41,7 @@
         </div>
       {% endif %}
       <div class="row">
-        <span class="muted">{{ rows|length }} caja{% if rows|length != 1 %}s{% endif %} encontradas</span>
+        <span class="muted">{{ total_cajas }} caja{{ total_cajas|pluralize }} encontrada{{ total_cajas|pluralize }}</span>
         <button class="button" type="submit">Aplicar filtros</button>
       </div>
     </form>
@@ -52,6 +52,7 @@
       <h2>Listado de cajas</h2>
       <span class="badge-muted">abiertas, cerradas e incompletas</span>
     </div>
+    {% include "partials/pagination.html" %}
     <div class="list" style="margin-top:16px;">
       {% for row in rows %}
         <article class="list-item">
@@ -77,7 +78,7 @@
             </div>
             <div class="summary">
               <span class="muted">Saldo efectivo</span>
-              <strong>${{ row.box.saldo_esperado }}</strong>
+              <strong>${{ row.saldo_esperado }}</strong>
             </div>
           </div>
           {% if row.sales_breakdown.groups %}
@@ -111,5 +112,6 @@
         <p class="muted">No hay cajas para los filtros seleccionados.</p>
       {% endfor %}
     </div>
+    {% include "partials/pagination.html" %}
   </section>
 {% endblock %}

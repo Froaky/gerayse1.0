@@ -4,6 +4,36 @@ Last updated: 2026-10-21
 
 ## Current Session
 
+### Seguimiento de cajas lento: paginado y consultas fijas (2026-12-07)
+
+- Aviso de Tais (07/12, wpp): el sistema anda lento "en validacion de cajas y la de seguimiento".
+- Causa: `box_tracking_view` mostraba TODAS las cajas de la historia, sin paginar, y hacia unas
+  4 consultas por caja: 2 de `Caja.saldo_esperado` (desde el template), 1 de
+  `get_income_channel_map()` dentro de `build_box_sales_breakdown` y 1 del `validada_por`. Con la
+  base de demo (464 cajas): 1.800 consultas, 1,6 s y 1,4 MB de HTML. Produccion tenia 1.605 cajas
+  el 16/10. La cola de validacion en si es liviana (7 consultas): se trababa porque produccion
+  corre gunicorn con un solo worker y esperaba a Seguimiento.
+- Arreglo (OPTIMA, sin migracion ni cambio de datos): paginado de a 50 (`CAJAS_POR_PAGINA`), mas
+  nuevas primero, con Anterior/Siguiente que conservan los filtros; la cuenta "N cajas
+  encontradas" es del total filtrado. Consultas fijas: canales una vez por pedido
+  (`build_box_sales_breakdown(..., channel_map=)`), saldo sobre los movimientos ya leidos
+  (`Caja.saldo_esperado_segun(movimientos)`), `select_related("validada_por")` y un prefetch
+  liviano propio del listado (sin correcciones ni quien cargo; eso es del detalle).
+  Despues: 10 consultas, 32 ms y 188 KB con la misma base.
+- `Caja.saldo_esperado_segun` repite en memoria la regla de `saldo_esperado` (que suma en la
+  base). Estan juntas en el modelo y `cashops.tests_seguimiento` exige que den lo mismo: si
+  cambia una, cambia la otra. `saldo_esperado` no se toco (cierres y validaciones siguen igual).
+- El paginado es compartido: `core/pagination.py` + `templates/partials/pagination.html`.
+  Pagos de tesoreria (que ya paginaba) pasa a usarlos, sin cambio de comportamiento.
+- Guias de caja (cajeros) y de tesoreria: una linea sobre "de a 50" y Siguiente. La captura
+  `caja-seguimiento` no se rehizo: con menos de 50 cajas la pantalla se ve igual que antes.
+- Tests: `cashops.tests_seguimiento` (15). Suite completa 1.629 OK.
+- Pendiente: al pasar a `main`, sumar la novedad en `ayuda/novedades.py`. En el chat de servidor,
+  `--workers 2` en el start command de produccion (traspaso 10.10) como red de seguridad.
+- Visto de paso, sin tocar: cada pantalla hace 26 consultas de permisos para un usuario que no
+  es superusuario (`users_userpermission` y `users_rolepermission`, 13 veces cada una: el menu
+  pregunta modulo por modulo). Se puede leer una vez por pedido; es otro slice (dominio `users`).
+
 ### Horarios: los encargados cargan dias pasados desde una fecha (2026-11-30)
 
 - Pedido de Tais (30/11, wpp): que los encargados carguen los horarios desde el 1/11, porque la

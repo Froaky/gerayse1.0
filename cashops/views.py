@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.paginator import Paginator
 from django.db import IntegrityError
 from django.db.models import Case, Count, IntegerField, Prefetch, Q, Value, When
 from django.http import Http404, HttpResponse
@@ -16,6 +17,8 @@ from django.utils.dateparse import parse_date
 from django.utils.html import format_html
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
+
+from core.pagination import pagination_context
 
 from .forms import (
     BoxAnnulForm,
@@ -127,6 +130,17 @@ def _box_movements_prefetch():
                 to_attr="prefetched_corrections",
             )
         ).order_by("-creado_en", "-id"),
+        to_attr="prefetched_movements",
+    )
+
+
+def _box_tracking_movements_prefetch():
+    """Movimientos para el listado de seguimiento: solo lo que hace falta para
+    sumar (saldo, ventas, ultima actividad). El listado no muestra quien cargo
+    cada movimiento ni sus correcciones; eso queda para el detalle de la caja."""
+    return Prefetch(
+        "movimientos",
+        queryset=MovimientoCaja.objects.order_by("-creado_en", "-id"),
         to_attr="prefetched_movements",
     )
 
@@ -506,6 +520,11 @@ def dashboard(request):
     return render(request, "cashops/dashboard.html", context)
 
 
+# El seguimiento muestra de a una pagina: sin tope, la pantalla traia todas las
+# cajas de la historia y tardaba mas cada mes.
+CAJAS_POR_PAGINA = 50
+
+
 @login_required
 def box_tracking_view(request):
     _require_cashops_read(request)
@@ -524,8 +543,8 @@ def box_tracking_view(request):
 
     boxes = (
         _boxes_for_request(request)
-        .select_related("sucursal", "turno", "usuario", "cerrada_por")
-        .prefetch_related(_box_movements_prefetch(), "cierre__justificacion")
+        .select_related("sucursal", "turno", "usuario", "cerrada_por", "validada_por")
+        .prefetch_related(_box_tracking_movements_prefetch())
         .order_by("-fecha_operativa", "-abierta_en", "-id")
     )
     if selected_branch_ids:
@@ -539,19 +558,25 @@ def box_tracking_view(request):
     elif status_filter == "cerradas":
         boxes = boxes.filter(estado=Caja.Estado.CERRADA)
 
+    # Solo se arman las cajas de la pagina pedida. Lo que se repetia por caja se
+    # resuelve una vez (canales) o sobre los movimientos ya leidos (saldo), asi
+    # la cantidad de consultas no depende de cuantas cajas haya.
+    page = Paginator(boxes, CAJAS_POR_PAGINA).get_page(request.GET.get("page"))
+    channel_map = get_income_channel_map()
     rows = []
     can_fix_boxes = can_correct_closed_box(request.user)
     can_undo_validation = can_undo_cash_validation(request.user)
     return_to = request.get_full_path()
-    for box in boxes:
+    box_action_query = urlencode({"next": return_to})
+    for box in page.object_list:
         movements = list(getattr(box, "prefetched_movements", []))
-        sales_breakdown = build_box_sales_breakdown(movements)
+        sales_breakdown = build_box_sales_breakdown(movements, channel_map=channel_map)
         follow_up = describe_box_follow_up(box, movements)
-        box_action_query = urlencode({"next": return_to})
         rows.append(
             {
                 "box": box,
                 "movements": movements,
+                "saldo_esperado": box.saldo_esperado_segun(movements),
                 "sales_breakdown": sales_breakdown,
                 "follow_up": follow_up,
                 "resume_url": f"{reverse('cashops:dashboard')}?scope=box&box={box.pk}",
@@ -574,6 +599,8 @@ def box_tracking_view(request):
         {
             "title": "Seguimiento de cajas",
             "rows": rows,
+            "total_cajas": page.paginator.count,
+            "pagination": pagination_context(request, page, "cajas"),
             "sucursales": sucursales,
             "selected_branch_ids": selected_branch_ids,
             "status_filter": status_filter,
