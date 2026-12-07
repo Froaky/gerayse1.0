@@ -53,6 +53,16 @@ class Novedad:
 # De la más nueva a la más vieja.
 NOVEDADES = [
     Novedad(
+        date(2026, 12, 7),
+        "caja",
+        "Seguimiento de cajas más rápido",
+        "Seguimiento ahora muestra las cajas de a 50, las más nuevas primero, y abre mucho más "
+        "rápido. Con Siguiente pasás a las anteriores; los filtros de estado, fechas y locales "
+        "se mantienen al cambiar de página.",
+        "caja-cajeros",
+        "seguimiento",
+    ),
+    Novedad(
         date(2026, 11, 30),
         "asistencia",
         "Cargar horarios de días pasados",

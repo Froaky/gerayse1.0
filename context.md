@@ -28,8 +28,9 @@ Last updated: 2026-10-21
 - Guias de caja (cajeros) y de tesoreria: una linea sobre "de a 50" y Siguiente. La captura
   `caja-seguimiento` no se rehizo: con menos de 50 cajas la pantalla se ve igual que antes.
 - Tests: `cashops.tests_seguimiento` (15). Suite completa 1.629 OK.
-- Pendiente: al pasar a `main`, sumar la novedad en `ayuda/novedades.py`. En el chat de servidor,
-  `--workers 2` en el start command de produccion (traspaso 10.10) como red de seguridad.
+- En `main` desde el 07/12/2026 (OK de Mateo), con su novedad en `ayuda/novedades.py`.
+- Pendiente, en el chat de servidor: `--workers 2` en el start command de produccion
+  (traspaso 10.10) como red de seguridad.
 - Visto de paso, sin tocar: cada pantalla hace 26 consultas de permisos para un usuario que no
   es superusuario (`users_userpermission` y `users_rolepermission`, 13 veces cada una: el menu
   pregunta modulo por modulo). Se puede leer una vez por pedido; es otro slice (dominio `users`).
