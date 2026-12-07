@@ -4,6 +4,25 @@ Last updated: 2026-10-21
 
 ## Current Session
 
+### Permisos: se leen una vez por pedido (2026-12-07)
+
+- Visto al medir Seguimiento: cada pantalla hacia entre 22 y 31 consultas de permisos para quien
+  no es superusuario. El menu y las vistas preguntan modulo por modulo y
+  `User.configured_permission_values` iba a la base en cada pregunta (permiso propio y del rol).
+- Arreglo (OPTIMA, sin migracion ni cambio de reglas): `User.recordar_permisos()` hace que ESE
+  objeto lea sus permisos una vez (2 consultas) y los recuerde. Lo activa
+  `users.middleware.PermisosDelPedidoMiddleware` (despues de `AuthenticationMiddleware`) sobre
+  `request.user`, que vive lo que dura el pedido. La regla de quien manda (propio > rol >
+  compatibilidad) no se toco.
+- Fuera de un pedido (servicios, comandos, tests que llaman al modelo) nada cambia: cada pregunta
+  lee la base. Por eso un permiso que se da o se quita vale desde el pedido siguiente, igual que
+  antes. Las vistas que editan permisos trabajan sobre otro objeto (`target_user`) y redirigen.
+- OJO: no llamar `recordar_permisos()` sobre un usuario al que se le van a cambiar los permisos
+  y volver a preguntarle con el mismo objeto.
+- Con la base de demo, por pantalla: tesoreria de 38 a 18 consultas, encargado de 40 a 11,
+  cajero de 34 a 10. El superusuario no cambia (nunca consulto permisos).
+- Tests: `users.tests_permisos_del_pedido` (8). Suite completa 1.637 OK.
+
 ### Seguimiento de cajas lento: paginado y consultas fijas (2026-12-07)
 
 - Aviso de Tais (07/12, wpp): el sistema anda lento "en validacion de cajas y la de seguimiento".
@@ -31,9 +50,6 @@ Last updated: 2026-10-21
 - En `main` desde el 07/12/2026 (OK de Mateo), con su novedad en `ayuda/novedades.py`.
 - Pendiente, en el chat de servidor: `--workers 2` en el start command de produccion
   (traspaso 10.10) como red de seguridad.
-- Visto de paso, sin tocar: cada pantalla hace 26 consultas de permisos para un usuario que no
-  es superusuario (`users_userpermission` y `users_rolepermission`, 13 veces cada una: el menu
-  pregunta modulo por modulo). Se puede leer una vez por pedido; es otro slice (dominio `users`).
 
 ### Horarios: los encargados cargan dias pasados desde una fecha (2026-11-30)
 

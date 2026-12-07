@@ -167,13 +167,48 @@ class User(AbstractUser):
             return True, True
         return False, False
 
+    # Permisos ya leidos, para quien pidio recordarlos (`recordar_permisos`).
+    # None = no se recuerda nada: cada pregunta lee la base, como siempre.
+    _permisos_recordados: dict | None = None
+
+    def recordar_permisos(self) -> None:
+        """Desde ahora este objeto lee sus permisos una sola vez y los recuerda.
+
+        Lo llama `PermisosDelPedidoMiddleware` sobre el usuario del pedido: el
+        menu y las vistas preguntan modulo por modulo, y sin esto cada pregunta
+        eran hasta dos consultas. El objeto vive lo que dura el pedido, asi que
+        un permiso que se cambia vale desde el pedido siguiente.
+
+        No usarlo sobre un usuario al que se le van a cambiar los permisos y
+        volver a preguntar con el mismo objeto.
+        """
+        self._permisos_recordados = {}
+
+    def _permiso_propio(self, module: str):
+        if self._permisos_recordados is None:
+            return self.permission_overrides.filter(module=module).first()
+        if "propios" not in self._permisos_recordados:
+            self._permisos_recordados["propios"] = {
+                permiso.module: permiso for permiso in self.permission_overrides.order_by()
+            }
+        return self._permisos_recordados["propios"].get(module)
+
+    def _permiso_del_rol(self, module: str):
+        if self._permisos_recordados is None:
+            return self.role.permissions.filter(module=module).first()
+        if "del_rol" not in self._permisos_recordados:
+            self._permisos_recordados["del_rol"] = {
+                permiso.module: permiso for permiso in self.role.permissions.order_by()
+            }
+        return self._permisos_recordados["del_rol"].get(module)
+
     def configured_permission_values(self, module: str) -> tuple[bool, bool, str]:
-        override = self.permission_overrides.filter(module=module).first()
+        override = self._permiso_propio(module)
         if override:
             return override.can_read or override.can_write, override.can_write, "Personalizado"
 
         if self.role_id:
-            role_permission = self.role.permissions.filter(module=module).first()
+            role_permission = self._permiso_del_rol(module)
             if role_permission:
                 return (
                     role_permission.can_read or role_permission.can_write,
