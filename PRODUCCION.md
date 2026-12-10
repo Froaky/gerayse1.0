@@ -42,10 +42,12 @@ pantallas un cartel que informa la fecha y pide regularizar el saldo del mes:
 |---|---|---|
 | del 2 al 5 (faltan 7 a 4) | ambar | "El servicio de alojamiento de Gerayse vence el 9 de septiembre de 2026. Quedan 6 dias. Para evitar la interrupcion del sistema, regularice el saldo del mes antes de esa fecha." |
 | del 6 al 9 (faltan 3 a 0) | rojo | mismo texto; el dia 9 dice "vence hoy, 9 de septiembre de 2026". |
-| del 10 al 1 | nada | No se afirma que "vencio": no sabemos si el saldo se regularizo. |
+| desde el 10, si el mes no figura pagado | rojo | "El servicio de alojamiento de Gerayse se encuentra vencido." todos los dias, hasta registrar el pago (ver "Mes pagado" abajo). |
+| desde el 10, con el mes pagado | nada | Vuelve el 2 del mes siguiente. |
 
-Lo ve SOLO el administrador (superusuario o rol `ADMIN`/`ADMINISTRADOR`): cajeros y
-tesoreria no lo ven. Trato de usted, sin nombres propios. Habla del "servicio de
+El aviso del 2 al 9 lo ve SOLO el administrador (superusuario o rol
+`ADMIN`/`ADMINISTRADOR`): cajeros y tesoreria no lo ven. El de vencido lo ven tambien
+quienes leen tesoreria. Trato de usted, sin nombres propios. Habla del "servicio de
 alojamiento", nunca de "la base de datos": es un aviso de continuidad del servicio, no
 una amenaza sobre los datos del cliente.
 
@@ -67,16 +69,27 @@ modelo nuevo (`core.ConfiguracionSistema`, una sola fila) y lleva migracion
 interruptor, asi que para que el interruptor mande hay que dejar la variable en `9` (o
 borrarla).
 
-**Servicio vencido (cuando no pagaron).** Pasado el 9 el aviso mensual desaparece solo.
-Si el saldo no se pago, un superusuario entra a `/admin/` -> "Configuracion del sistema"
-y tilda "Servicio vencido". Desde ese momento, todos los dias y arriba de todas las
-pantallas, sale en rojo: "El servicio de alojamiento de Gerayse se encuentra vencido."
-Nada mas: sin fecha y sin pedido de pago en el cartel.
+**Mes pagado (desde 10/12/2026).** En `/admin/` -> "Configuracion del sistema" esta
+"Ultimo mes pagado" (desplegable de meses). Desde el dia siguiente al vencimiento, si
+ese mes no figura pagado, sale solo y todos los dias, en rojo y arriba de todas las
+pantallas: "El servicio de alojamiento de Gerayse se encuentra vencido." Cuando pagan,
+se elige el mes y el cartel se va. Si se registra antes del 9, ese mes no sale ni el
+aviso del 2 al 9 ni el de vencido.
 
-- Lo ven el administrador y todo usuario con lectura de tesoreria (la administracion del
-  cliente, que con el aviso mensual no lo veia). Los cajeros no.
-- Le gana al aviso mensual y no depende de `SERVICE_NOTICE_DUE_DAY` ni del otro tilde.
+- Sin ningun mes registrado, todo vencimiento pasado cuenta como impago: al desplegar,
+  si diciembre ya esta pagado, hay que elegir "Diciembre de 2026" enseguida.
+- Lo ven el administrador y todo usuario con lectura de tesoreria. Los cajeros no.
+- Depende del aviso mensual: con `SERVICE_NOTICE_DUE_DAY=0` o con "Mostrar aviso de
+  vencimiento del servicio" destildado, no sale solo. En la base de demo conviene
+  destildarlo o registrar un mes, para que no salga en rojo frente a un prospecto.
+- Migracion `core/0003`: agrega la columna vacia; no toca datos.
+
+**Servicio vencido (tilde manual).** El tilde "Servicio vencido" del mismo formulario
+fuerza el cartel rojo todos los dias, aunque el mes figure pagado y aunque el aviso
+mensual este apagado, hasta destildarlo.
+
 - No tiene fecha a proposito: si queda tildado mas de un mes, no dice un mes equivocado.
-- No bloquea ninguna operacion. Cuando pagan, se destilda y listo.
+- No bloquea ninguna operacion.
 - Migracion `core/0002`: agrega la columna con default destildado; no toca datos.
-- Ojo: lo puede destildar cualquier superusuario, incluida la cuenta `admin` compartida.
+- Ojo: el mes pagado y el tilde los puede cambiar cualquier superusuario, incluida la
+  cuenta `admin` compartida.

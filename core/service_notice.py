@@ -6,26 +6,34 @@ hoy, si corresponde mostrar el cartel y con que tono:
 - faltan mas de 7 dias: nada;
 - faltan 7 a 4 dias (del 2 al 5): advertencia (ambar);
 - faltan 3 dias o menos, incluido el dia del vencimiento (del 6 al 9): critico (rojo);
-- paso el vencimiento: nada hasta la ventana del mes siguiente. No sabemos si el
-  saldo se regularizo, asi que no se afirma que "vencio".
+- paso el vencimiento (desde el 10) y el mes no figura pagado: "se encuentra
+  vencido", en rojo, todos los dias hasta que se registre el pago (ver abajo).
+
+Mes pagado (``ConfiguracionSistema.mes_pagado``, en /admin/): el superusuario elige
+el ultimo mes cobrado. Un mes registrado como pagado no muestra ni el aviso del 2
+al 9 ni el de vencido. Sin ningun mes registrado, todo vencimiento pasado cuenta
+como impago (pedido de Mateo, 10/12/2026: "el 10 deberia decir servicio vencido
+hasta que yo lo saque").
 
 Es presentacion pura: no toca dinero, deuda ni datos operativos. No hay nada que
 configurar: ``SERVICE_NOTICE_DUE_DAY`` existe solo para apagarlo (0) o correr el
-dia si algun mes cambia el vencimiento. Lo ve solo el administrador del sistema:
-cajeros y tesoreria no deciden el pago y no tienen por que ver la alarma.
+dia si algun mes cambia el vencimiento. El aviso del 2 al 9 lo ve solo el
+administrador del sistema: cajeros y tesoreria no deciden el pago.
 
 El copy es un aviso administrativo formal (trato de usted, sin nombres propios):
 habla del "servicio de alojamiento" y de "regularizar el saldo", nunca de "la
 base de datos". Es un aviso sobre la continuidad del servicio, no una amenaza
 sobre los datos.
 
-Servicio vencido (interruptor en /admin/, ``ConfiguracionSistema.servicio_vencido``):
-cuando el saldo no se pago, el superusuario lo tilda y el cartel sale en rojo
-todos los dias, diga lo que diga el calendario, hasta que lo destilde. Ahi si se
-afirma que esta vencido, porque lo dice quien cobra. Lo ven el administrador y
-quien tiene lectura de tesoreria (la administracion del cliente); los cajeros
-no. No bloquea ninguna operacion y no depende de ``SERVICE_NOTICE_DUE_DAY`` ni
-del aviso mensual: es una decision explicita.
+Servicio vencido: lo ven el administrador y quien tiene lectura de tesoreria (la
+administracion del cliente); los cajeros no. No bloquea ninguna operacion. Sale
+por dos caminos:
+
+- solo, desde el dia siguiente al vencimiento con el mes impago. Depende del
+  aviso mensual: con ``SERVICE_NOTICE_DUE_DAY=0`` o el aviso destildado en
+  /admin/ no sale;
+- a mano, con el tilde ``ConfiguracionSistema.servicio_vencido``: sale todos los
+  dias, diga lo que diga el calendario o el mes pagado, hasta que se destilde.
 """
 from __future__ import annotations
 
@@ -67,24 +75,54 @@ def proximo_vencimiento(hoy: date, dia: int = DIA_DE_VENCIMIENTO) -> date:
     return _vencimiento_del_mes(anio, mes, dia)
 
 
-def build_service_notice(*, hoy: date | None = None, dia_vencimiento: int | None = None) -> dict | None:
-    """Devuelve ``{"nivel", "vence", "dias", "texto"}`` o ``None`` si hoy no corresponde aviso.
+def ultimo_vencimiento_pasado(hoy: date, dia: int = DIA_DE_VENCIMIENTO) -> date:
+    """El vencimiento mas reciente que ya paso. El dia del vencimiento todavia esta en plazo."""
+    este_mes = _vencimiento_del_mes(hoy.year, hoy.month, dia)
+    if hoy > este_mes:
+        return este_mes
+    anio, mes = (hoy.year - 1, 12) if hoy.month == 1 else (hoy.year, hoy.month - 1)
+    return _vencimiento_del_mes(anio, mes, dia)
 
-    ``nivel`` es ``warning`` / ``danger`` y lo consume el partial para elegir el color.
-    """
+
+def mes_cubierto(vencimiento: date, mes_pagado: date | None) -> bool:
+    """El saldo del mes de ``vencimiento`` figura pagado (vale el mes, no el dia)."""
+    if mes_pagado is None:
+        return False
+    return (mes_pagado.year, mes_pagado.month) >= (vencimiento.year, vencimiento.month)
+
+
+def servicio_impago(hoy: date, mes_pagado: date | None, dia: int = DIA_DE_VENCIMIENTO) -> bool:
+    """Ya paso un vencimiento cuyo mes no figura pagado."""
+    return not mes_cubierto(ultimo_vencimiento_pasado(hoy, dia), mes_pagado)
+
+
+def dia_de_vencimiento_configurado(dia_vencimiento=None) -> int | None:
+    """El dia de vencimiento vigente, o ``None`` si el aviso esta apagado por entorno."""
     if dia_vencimiento is None:
         dia_vencimiento = getattr(settings, "SERVICE_NOTICE_DUE_DAY", DIA_DE_VENCIMIENTO)
     try:
         dia = int(dia_vencimiento)
     except (TypeError, ValueError):
         return None
-    if not 1 <= dia <= 31:
-        return None  # 0 (o cualquier valor fuera de rango) = apagado
+    return dia if 1 <= dia <= 31 else None  # 0 (o cualquier valor fuera de rango) = apagado
+
+
+def build_service_notice(
+    *, hoy: date | None = None, dia_vencimiento: int | None = None, mes_pagado: date | None = None
+) -> dict | None:
+    """Devuelve ``{"nivel", "vence", "dias", "texto"}`` o ``None`` si hoy no corresponde aviso.
+
+    ``nivel`` es ``warning`` / ``danger`` y lo consume el partial para elegir el color.
+    Si el mes del proximo vencimiento ya figura pagado, no hay aviso.
+    """
+    dia = dia_de_vencimiento_configurado(dia_vencimiento)
+    if dia is None:
+        return None
 
     hoy = hoy or timezone.localdate()
     vence = proximo_vencimiento(hoy, dia)
     dias = (vence - hoy).days
-    if dias > DIAS_AVISO:
+    if dias > DIAS_AVISO or mes_cubierto(vence, mes_pagado):
         return None
 
     nivel = "danger" if dias <= DIAS_CRITICO else "warning"
@@ -124,15 +162,18 @@ def service_notice_for(user, *, hoy: date | None = None) -> dict | None:
     """Aviso para este usuario, o ``None`` si no le corresponde verlo.
 
     Una sola consulta por pedido (la fila de configuracion), y los permisos de
-    tesoreria se miran solo si el servicio esta marcado como vencido.
+    tesoreria se miran solo si el servicio esta vencido.
     """
     if not getattr(user, "is_authenticated", False):
         return None
     from core.models import ConfiguracionSistema
 
-    aviso_mensual_activo, servicio_vencido = ConfiguracionSistema.estado_de_avisos()
-    if servicio_vencido and _ve_el_servicio_vencido(user):
+    aviso_mensual_activo, servicio_vencido, mes_pagado = ConfiguracionSistema.estado_de_avisos()
+    hoy = hoy or timezone.localdate()
+    dia = dia_de_vencimiento_configurado() if aviso_mensual_activo else None
+    impago = dia is not None and servicio_impago(hoy, mes_pagado, dia)
+    if (servicio_vencido or impago) and _ve_el_servicio_vencido(user):
         return build_overdue_notice()
-    if not getattr(user, "is_admin_role", False) or not aviso_mensual_activo:
+    if not getattr(user, "is_admin_role", False) or dia is None:
         return None
-    return build_service_notice(hoy=hoy)
+    return build_service_notice(hoy=hoy, dia_vencimiento=dia, mes_pagado=mes_pagado)

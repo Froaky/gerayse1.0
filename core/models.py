@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.db import models
 
 
@@ -8,21 +10,33 @@ class ConfiguracionSistema(models.Model):
     con los valores por defecto la primera vez que alguien la necesita.
     """
 
+    mes_pagado = models.DateField(
+        "Último mes pagado",
+        null=True,
+        blank=True,
+        help_text=(
+            "Desde el día siguiente al vencimiento, si el mes no figura pagado, la "
+            "administración y tesorería ven en rojo que el servicio de alojamiento está "
+            "vencido, todos los días. Al cobrar, elija el mes pagado y el aviso se quita. "
+            "Si se registra antes del vencimiento, tampoco aparece el aviso de ese mes."
+        ),
+    )
     aviso_vencimiento_activo = models.BooleanField(
         "Mostrar aviso de vencimiento del servicio",
         default=True,
         help_text=(
-            "Si se destilda, el aviso mensual de vencimiento del servicio de alojamiento "
-            "no se muestra a ningun administrador. Volver a tildarlo lo reactiva."
+            "Si se destilda, no se muestran ni el aviso mensual de vencimiento ni el de "
+            "servicio vencido por el mes impago. Volver a tildarlo los reactiva. No apaga "
+            "el tilde \"Servicio vencido\"."
         ),
     )
     servicio_vencido = models.BooleanField(
         "Servicio vencido",
         default=False,
         help_text=(
-            "Si se tilda, todos los dias se muestra en rojo a la administracion y a tesoreria "
-            "que el servicio de alojamiento esta vencido, hasta que se destilde. No bloquea "
-            "ninguna operacion."
+            "Si se tilda, todos los días se muestra en rojo a la administración y a tesorería "
+            "que el servicio de alojamiento está vencido, hasta que se destilde, aunque el mes "
+            "figure pagado. No bloquea ninguna operación."
         ),
     )
 
@@ -35,6 +49,8 @@ class ConfiguracionSistema(models.Model):
 
     def save(self, *args, **kwargs):
         self.pk = 1
+        if self.mes_pagado:
+            self.mes_pagado = self.mes_pagado.replace(day=1)  # cuenta el mes, no el dia
         kwargs["force_insert"] = False  # una segunda creacion actualiza la fila unica
         super().save(*args, **kwargs)
 
@@ -49,14 +65,15 @@ class ConfiguracionSistema(models.Model):
         return cls.estado_de_avisos()[0]
 
     @classmethod
-    def estado_de_avisos(cls) -> tuple[bool, bool]:
-        """``(aviso mensual activo, servicio vencido)`` en una sola consulta, sin crear la fila.
+    def estado_de_avisos(cls) -> tuple[bool, bool, date | None]:
+        """``(aviso mensual activo, servicio vencido, mes pagado)`` en una consulta, sin crear la fila.
 
-        Sin fila valen los defaults: aviso mensual activo y servicio al dia.
+        Sin fila valen los defaults: aviso mensual activo, sin el tilde de vencido y
+        ningun mes registrado como pagado.
         """
         fila = (
             cls.objects.filter(pk=1)
-            .values_list("aviso_vencimiento_activo", "servicio_vencido")
+            .values_list("aviso_vencimiento_activo", "servicio_vencido", "mes_pagado")
             .first()
         )
-        return (True, False) if fila is None else fila
+        return (True, False, None) if fila is None else fila

@@ -4,11 +4,11 @@ El servicio vence el 9 de cada mes. Es un cartel de presentacion, sin reglas de
 dinero. Lo que si se puede romper en silencio y por eso se fija aca:
 
 1. La ventana: aparece cuando faltan 7 dias (el 2), se pone rojo cuando faltan 3
-   (el 6), y desaparece pasado el 9 hasta el mes siguiente. Un error de un dia
-   en el calculo no lo nota nadie hasta que el cartel sale un dia de mas o de
-   menos frente al cliente.
-2. Que lo vea solo el administrador: si le aparece a un operador se alarma a
-   gente que no decide el pago.
+   (el 6), y pasado el 9 cambia a "se encuentra vencido" si el mes no figura
+   pagado. Un error de un dia en el calculo no lo nota nadie hasta que el cartel
+   sale un dia de mas o de menos frente al cliente.
+2. Que el aviso del 2 al 9 lo vea solo el administrador: si le aparece a un
+   operador se alarma a gente que no decide el pago.
 3. Que el texto no diga cosas falsas ("Quedan 1 dias", un mes en mayuscula) ni
    cosas que no van (nombres propios, "base de datos", voseo).
 """
@@ -30,6 +30,18 @@ MARCA = "data-service-notice"
 def _con_fecha(hoy):
     """Fija la fecha de hoy que ve el aviso, sin tocar el resto del sistema."""
     return mock.patch("core.service_notice.timezone.localdate", return_value=hoy)
+
+
+def _registrar_pago(mes, **otros):
+    """Deja registrado en la configuracion el ultimo mes pagado (y otros campos, si se piden)."""
+    from core.models import ConfiguracionSistema
+
+    configuracion = ConfiguracionSistema.cargar()
+    configuracion.mes_pagado = mes
+    for campo, valor in otros.items():
+        setattr(configuracion, campo, valor)
+    configuracion.save()
+    return configuracion
 
 
 class VentanaDelAvisoTests(SimpleTestCase):
@@ -113,6 +125,8 @@ class QuienVeElAvisoTests(TestCase):
         self.operador = User.objects.create_user(username="oper_aviso", password="test", role=operador_rol)
         for usuario in (self.admin, self.operador):
             usuario.empresas_permitidas.set([self.empresa])
+        # agosto pagado: en septiembre se ve el aviso del mes, no el de vencido
+        _registrar_pago(date(2026, 8, 1))
 
     def _html(self, url_name):
         respuesta = self.client.get(reverse(url_name))
@@ -136,7 +150,8 @@ class QuienVeElAvisoTests(TestCase):
         self.assertIn("service-notice--danger", html)
         self.assertIn("Quedan 2 días", html)
 
-    def test_fuera_de_la_ventana_no_lo_ve_ni_el_administrador(self):
+    def test_fuera_de_la_ventana_y_con_el_mes_pagado_no_lo_ve_ni_el_administrador(self):
+        _registrar_pago(date(2026, 9, 1))
         self.client.force_login(self.admin)
         with _con_fecha(date(2026, 9, 15)):
             self.assertNotIn(MARCA, self._html("cashops:dashboard"))
@@ -206,6 +221,7 @@ class InterruptorDesdeElAdminTests(TestCase):
     def test_fuera_de_la_ventana_consulta_la_configuracion_una_sola_vez(self):
         # Desde el interruptor de servicio vencido la fila se lee en cada pedido
         # (puede estar tildado cualquier dia), pero es UNA consulta por pk.
+        _registrar_pago(date(2026, 10, 1))
         self.client.force_login(self.admin)
         with _con_fecha(date(2026, 10, 15)):
             self.client.get(reverse("cashops:dashboard"))  # calienta sesion y contexto
@@ -240,9 +256,9 @@ class InterruptorDesdeElAdminTests(TestCase):
 
 
 class ServicioVencidoTests(TestCase):
-    """Interruptor "Servicio vencido" (09/11/2026): el aviso mensual desaparece pasado el 9
-    porque el sistema no sabe si pagaron. Cuando no pagaron, el superusuario lo tilda y el
-    cartel sale en rojo todos los dias hasta que lo destilde. Lo que se fija aca:
+    """Interruptor "Servicio vencido" (09/11/2026): el superusuario lo tilda y el cartel sale
+    en rojo todos los dias hasta que lo destilde. Aca noviembre figura pagado, para mirar el
+    tilde solo; el vencido por mes impago esta en ``VencidoPorMesImpagoTests``. Lo que se fija:
 
     1. Que salga cualquier dia y le gane al aviso mensual, aunque este apagado por entorno o
        por el admin (es una decision explicita de quien cobra).
@@ -269,6 +285,7 @@ class ServicioVencidoTests(TestCase):
         self.cajero = User.objects.create_user(username="caja_venc", password="test", role=cajero_rol)
         for usuario in (self.admin, self.tesoreria, self.cajero):
             usuario.empresas_permitidas.set([self.empresa])
+        _registrar_pago(date(2026, 11, 1))
 
     def _marcar_vencido(self, vencido=True):
         configuracion = self.Config.cargar()
@@ -285,11 +302,6 @@ class ServicioVencidoTests(TestCase):
     def test_por_defecto_el_servicio_esta_al_dia(self):
         self.assertFalse(self.Config.cargar().servicio_vencido)
         self.assertNotIn(MARCA, self._html(self.admin))
-
-    def test_sin_fila_vale_al_dia_y_no_la_crea(self):
-        self.assertEqual(self.Config.estado_de_avisos(), (True, False))
-        self.assertNotIn(MARCA, self._html(self.admin))
-        self.assertEqual(self.Config.objects.count(), 0)
 
     def test_tildado_sale_en_rojo_pasado_el_9(self):
         self._marcar_vencido()
@@ -361,3 +373,165 @@ class ServicioVencidoTests(TestCase):
         configuracion = self.Config.objects.get(pk=1)
         self.assertTrue(configuracion.servicio_vencido)
         self.assertTrue(configuracion.aviso_vencimiento_activo)
+
+
+class ReglaDelMesImpagoTests(SimpleTestCase):
+    """Cuentas puras: que vencimiento ya paso y si su mes figura pagado."""
+
+    def test_el_ultimo_vencimiento_pasado(self):
+        from core.service_notice import ultimo_vencimiento_pasado
+
+        self.assertEqual(ultimo_vencimiento_pasado(date(2026, 12, 10), 9), date(2026, 12, 9))
+        self.assertEqual(ultimo_vencimiento_pasado(date(2026, 12, 9), 9), date(2026, 11, 9))  # el 9 esta en plazo
+        self.assertEqual(ultimo_vencimiento_pasado(date(2027, 1, 5), 9), date(2026, 12, 9))  # cruce de anio
+        self.assertEqual(ultimo_vencimiento_pasado(date(2027, 3, 10), 31), date(2027, 2, 28))  # mes corto
+
+    def test_vale_el_mes_no_el_dia(self):
+        from core.service_notice import servicio_impago
+
+        hoy = date(2026, 12, 10)
+        self.assertTrue(servicio_impago(hoy, None, 9))
+        self.assertTrue(servicio_impago(hoy, date(2026, 11, 1), 9))
+        self.assertFalse(servicio_impago(hoy, date(2026, 12, 1), 9))
+        self.assertFalse(servicio_impago(hoy, date(2026, 12, 31), 9))
+        self.assertFalse(servicio_impago(hoy, date(2027, 2, 1), 9))  # pagado por adelantado
+
+    def test_el_aviso_del_2_al_9_no_sale_si_el_mes_ya_figura_pagado(self):
+        self.assertIsNone(build_service_notice(hoy=date(2026, 12, 5), dia_vencimiento=9, mes_pagado=date(2026, 12, 1)))
+        aviso = build_service_notice(hoy=date(2026, 12, 5), dia_vencimiento=9, mes_pagado=date(2026, 11, 1))
+        self.assertIn("vence el 9 de diciembre de 2026", aviso["texto"])
+
+    def test_meses_para_elegir_en_el_admin(self):
+        from core.admin import opciones_de_mes_pagado
+
+        opciones = opciones_de_mes_pagado(date(2026, 12, 10), None)
+        self.assertEqual(opciones[0], ("", "Ninguno registrado"))
+        valores = [valor for valor, _ in opciones[1:]]
+        self.assertEqual(valores[0], "2026-08-01")
+        self.assertEqual(valores[-1], "2027-02-01")
+        self.assertIn(("2026-12-01", "Diciembre de 2026"), opciones)
+        # un valor guardado viejo no se pierde al volver a guardar
+        viejas = opciones_de_mes_pagado(date(2026, 12, 10), date(2025, 3, 1))
+        self.assertEqual(viejas[1], ("2025-03-01", "Marzo de 2025"))
+
+
+class VencidoPorMesImpagoTests(TestCase):
+    """Pedido de Mateo (10/12/2026): "el 10 deberia decir servicio vencido hasta que yo lo
+    saque". Desde el dia siguiente al vencimiento, si el mes no figura pagado en /admin/,
+    sale "se encuentra vencido" en rojo todos los dias; se saca registrando el mes pagado.
+    """
+
+    def setUp(self):
+        from core.models import ConfiguracionSistema
+        from users.models import PermissionModule, RolePermission
+
+        self.Config = ConfiguracionSistema
+        self.empresa = Empresa.objects.create(nombre="Empresa Impaga SA")
+        admin_rol = Role.objects.create(code="ADMIN", name="Administrador")
+        tesoreria_rol = Role.objects.create(code="TESORERIA", name="Tesoreria")
+        RolePermission.objects.create(
+            role=tesoreria_rol, module=PermissionModule.TREASURY, can_read=True, can_write=True
+        )
+        cajero_rol = Role.objects.create(code="OPERADOR", name="Operador")
+        self.admin = User.objects.create_user(username="admin_imp", password="test", role=admin_rol)
+        self.tesoreria = User.objects.create_user(username="teso_imp", password="test", role=tesoreria_rol)
+        self.cajero = User.objects.create_user(username="caja_imp", password="test", role=cajero_rol)
+        for usuario in (self.admin, self.tesoreria, self.cajero):
+            usuario.empresas_permitidas.set([self.empresa])
+
+    def _html(self, usuario, hoy, url_name="cashops:dashboard"):
+        self.client.force_login(usuario)
+        with _con_fecha(hoy):
+            respuesta = self.client.get(reverse(url_name))
+        self.assertEqual(respuesta.status_code, 200, url_name)
+        return respuesta.content.decode()
+
+    def test_el_10_sin_el_mes_pagado_dice_vencido_en_rojo(self):
+        _registrar_pago(date(2026, 11, 1))
+        for url_name in ("cashops:dashboard", "treasury:dashboard"):
+            html = self._html(self.admin, date(2026, 12, 10), url_name)
+            self.assertIn("service-notice--danger", html, url_name)
+            self.assertIn("El servicio de alojamiento de Gerayse se encuentra vencido.", html, url_name)
+
+    def test_el_9_todavia_es_el_aviso_de_vence_hoy(self):
+        _registrar_pago(date(2026, 11, 1))
+        html = self._html(self.admin, date(2026, 12, 9))
+        self.assertIn("vence hoy, 9 de diciembre de 2026", html)
+        self.assertNotIn("se encuentra vencido", html)
+
+    def test_lo_ven_administracion_y_tesoreria_pero_no_el_cajero(self):
+        _registrar_pago(date(2026, 11, 1))
+        hoy = date(2026, 12, 10)
+        self.assertIn("se encuentra vencido", self._html(self.tesoreria, hoy, "treasury:dashboard"))
+        self.assertNotIn(MARCA, self._html(self.cajero, hoy))
+
+    def test_sigue_todos_los_dias_hasta_registrar_el_pago(self):
+        _registrar_pago(date(2026, 11, 1))
+        for hoy in (date(2026, 12, 10), date(2026, 12, 25), date(2027, 1, 3), date(2027, 1, 20)):
+            html = self._html(self.admin, hoy)
+            self.assertIn("se encuentra vencido", html, hoy)
+            self.assertNotIn("Quedan", html, hoy)  # en enero no tapa la deuda con el aviso del mes
+
+    def test_registrar_el_mes_pagado_lo_saca_hasta_el_proximo_vencimiento(self):
+        _registrar_pago(date(2026, 11, 1))
+        self.assertIn("se encuentra vencido", self._html(self.admin, date(2026, 12, 15)))
+        _registrar_pago(date(2026, 12, 1))
+        self.assertNotIn(MARCA, self._html(self.admin, date(2026, 12, 15)))
+        self.assertNotIn(MARCA, self._html(self.tesoreria, date(2026, 12, 15), "treasury:dashboard"))
+        self.assertIn("vence el 9 de enero de 2027", self._html(self.admin, date(2027, 1, 2)))
+        self.assertIn("se encuentra vencido", self._html(self.admin, date(2027, 1, 10)))
+
+    def test_pagado_antes_del_vencimiento_no_avisa_ni_vence(self):
+        _registrar_pago(date(2026, 12, 1))
+        self.assertNotIn(MARCA, self._html(self.admin, date(2026, 12, 5)))
+        self.assertNotIn(MARCA, self._html(self.admin, date(2026, 12, 10)))
+
+    def test_sin_ningun_mes_registrado_cuenta_como_impago_y_no_crea_la_fila(self):
+        self.assertEqual(self.Config.estado_de_avisos(), (True, False, None))
+        self.assertIn("se encuentra vencido", self._html(self.admin, date(2026, 12, 10)))
+        self.assertEqual(self.Config.objects.count(), 0)
+
+    def test_con_el_aviso_apagado_no_vence_solo(self):
+        _registrar_pago(date(2026, 11, 1), aviso_vencimiento_activo=False)
+        self.assertNotIn(MARCA, self._html(self.admin, date(2026, 12, 10)))
+        self.Config.objects.filter(pk=1).update(aviso_vencimiento_activo=True)
+        with override_settings(SERVICE_NOTICE_DUE_DAY=0):
+            self.assertNotIn(MARCA, self._html(self.admin, date(2026, 12, 10)))
+
+    def test_el_tilde_manual_le_gana_al_mes_pagado(self):
+        _registrar_pago(date(2026, 12, 1), servicio_vencido=True)
+        self.assertIn("se encuentra vencido", self._html(self.admin, date(2026, 12, 15)))
+
+    def test_el_mes_se_guarda_como_mes_no_como_dia(self):
+        self.assertEqual(_registrar_pago(date(2026, 12, 17)).mes_pagado, date(2026, 12, 1))
+        self.assertEqual(self.Config.objects.get(pk=1).mes_pagado, date(2026, 12, 1))
+
+    def test_con_el_mes_pagado_sigue_siendo_una_sola_consulta(self):
+        from core.service_notice import service_notice_for
+
+        _registrar_pago(date(2026, 12, 1))
+        with _con_fecha(date(2026, 12, 15)), self.assertNumQueries(1):
+            self.assertIsNone(service_notice_for(self.admin))
+        _registrar_pago(date(2026, 11, 1))
+        with _con_fecha(date(2026, 12, 15)), self.assertNumQueries(1):
+            self.assertEqual(service_notice_for(self.admin)["nivel"], "danger")
+
+    def test_el_superusuario_registra_el_mes_pagado_en_el_admin(self):
+        root = User.objects.create_superuser(username="root_imp", password="test", email="ri@example.com")
+        self.client.force_login(root)
+        cambio = reverse("admin:core_configuracionsistema_change", args=[self.Config.cargar().pk])
+        with _con_fecha(date(2026, 12, 10)):
+            pagina = self.client.get(cambio)
+            self.assertContains(pagina, "Último mes pagado")
+            self.assertContains(pagina, "Diciembre de 2026")
+            datos = {"mes_pagado": "2026-12-01", "aviso_vencimiento_activo": "on"}
+            self.assertEqual(self.client.post(cambio, datos).status_code, 302)
+            self.assertEqual(self.Config.objects.get(pk=1).mes_pagado, date(2026, 12, 1))
+            self.assertContains(self.client.get(cambio), '<option value="2026-12-01" selected>')
+
+            self.assertEqual(self.client.post(cambio, {"mes_pagado": "", "aviso_vencimiento_activo": "on"}).status_code, 302)
+            self.assertIsNone(self.Config.objects.get(pk=1).mes_pagado)
+
+            # un mes que no esta en la lista no se guarda
+            self.assertEqual(self.client.post(cambio, {"mes_pagado": "2020-01-01"}).status_code, 200)
+            self.assertIsNone(self.Config.objects.get(pk=1).mes_pagado)

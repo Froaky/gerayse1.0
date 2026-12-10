@@ -4,6 +4,30 @@ Last updated: 2026-10-21
 
 ## Current Session
 
+### Servicio vencido solo desde el 10, hasta registrar el mes pagado (2026-12-10)
+
+- Pedido de Mateo (10/12): "el 10 deberia decir servicio vencido hasta que yo lo saque". Antes,
+  pasado el 9 el aviso desaparecia y el vencido dependia de tildarlo a mano.
+- Contrato: OPTIMA = campo `ConfiguracionSistema.mes_pagado` (ultimo mes cobrado, se guarda como
+  dia 1) y el vencido se calcula: si el mes del ultimo vencimiento pasado no esta cubierto,
+  `build_overdue_notice()`. Se saca eligiendo el mes en `/admin/`. NO OPTIMA = tildar
+  `servicio_vencido` solo el 10 (escribe en un GET y, si pagan antes del 9, igual saldria el
+  10 frente al cliente).
+- Regla (`core/service_notice.py`): `ultimo_vencimiento_pasado` (el dia del vencimiento todavia
+  esta en plazo), `mes_cubierto` (vale el mes, no el dia), `servicio_impago`. Un mes ya pagado
+  tampoco muestra el aviso del 2 al 9. Sin mes registrado = impago. El vencido automatico
+  depende del aviso mensual (`aviso_vencimiento_activo` y `SERVICE_NOTICE_DUE_DAY`); el tilde
+  manual `servicio_vencido` sigue forzando el rojo siempre. Mismo publico que el tilde:
+  `is_admin_role` o `can_read_treasury()`; cajeros no. Sigue siendo 1 consulta por pedido.
+- Admin: desplegable "Ultimo mes pagado" (4 meses atras, 2 adelante, y el guardado si quedo
+  afuera). Migracion `core/0003`: columna nueva vacia + help_text; sin datos.
+- OJO al desplegar: sin mes registrado sale vencido a administracion y tesoreria desde el
+  primer pedido. Si el mes ya esta pagado, registrarlo enseguida. En la base de demo,
+  destildar el aviso o registrar un mes. Si produccion sigue con `SERVICE_NOTICE_DUE_DAY=0`
+  (hallazgo del 02/10), no sale nada automatico.
+- Tests: `ReglaDelMesImpagoTests` (4) y `VencidoPorMesImpagoTests` (12) en
+  `core/tests_service_notice.py`; los tests viejos registran el mes anterior como pagado.
+
 ### Permisos: se leen una vez por pedido (2026-12-07)
 
 - Visto al medir Seguimiento: cada pantalla hacia entre 22 y 31 consultas de permisos para quien
