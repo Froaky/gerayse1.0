@@ -27,10 +27,10 @@ Last updated: 2026-10-21
 - Rastro: modelo nuevo `CambioRubro` (origen, registro, descripcion, importe, rubro anterior y
   nuevo, quien, cuando). Migracion `treasury/0041`: tabla nueva, sin datos. Se consulta en
   /admin/ -> Cambio rubros (solo lectura); en la app no hay pantalla para verlo.
-- Ayuda: la pantalla va a la guia de tesoreria (Inicio) y la guia suma un parrafo. La novedad en
-  `ayuda/novedades.py` va cuando pase a `main`, con esa fecha.
+- Ayuda: la pantalla va a la guia de tesoreria (Inicio) y la guia suma un parrafo.
 - Tests: `treasury.tests_cambio_rubro` (16). Suite completa 1.668 OK. Probado en la copia de la
   base de demo: deuda pagada, egreso de caja, caja fuerte y banco; los totales cierran.
+- En `main` desde el 11/12/2026 (OK de Mateo), con su novedad en `ayuda/novedades.py`.
 
 ### Servicio vencido solo desde el 10, hasta registrar el mes pagado (2026-12-10)
 
