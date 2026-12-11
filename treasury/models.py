@@ -1899,3 +1899,53 @@ class ClaveRepartoSucursal(models.Model):
 
     def __str__(self) -> str:
         return f"{self.sucursal} {self.porcentaje} %"
+
+
+class CambioRubro(models.Model):
+    """Rastro de cada registro que se paso a otro rubro desde la composicion
+    del rubro en la situacion economica.
+
+    Cambiar el rubro no mueve plata (importe, fecha, sucursal y pagos quedan
+    igual), pero si cambia el resultado economico de un periodo ya leido: por
+    eso queda quien lo hizo, cuando, de que rubro a cual y sobre que registro.
+    En los egresos de caja esto convive con `MovimientoCajaCorreccion`, que es
+    el rastro propio de la caja.
+    """
+
+    class Origen(models.TextChoices):
+        DEUDA = "DEUDA", "Deuda del periodo"
+        EGRESO_CAJA = "EGRESO_CAJA", "Egreso de caja"
+        EGRESO_CAJA_FUERTE = "EGRESO_CAJA_FUERTE", "Egreso tesoreria caja central"
+        EGRESO_BANCO = "EGRESO_BANCO", "Egreso tesoreria banco"
+
+    origen = models.CharField(max_length=24, choices=Origen.choices)
+    registro_id = models.PositiveIntegerField()
+    descripcion = models.CharField(max_length=255, blank=True)
+    importe = models.DecimalField(max_digits=14, decimal_places=2)
+    rubro_anterior = models.ForeignKey(
+        "cashops.RubroOperativo",
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    rubro_nuevo = models.ForeignKey(
+        "cashops.RubroOperativo",
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="cambios_de_rubro",
+    )
+    creado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-creado_en", "-id"]
+        indexes = [
+            models.Index(fields=["origen", "registro_id"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.get_origen_display()} #{self.registro_id}: {self.rubro_anterior} -> {self.rubro_nuevo}"

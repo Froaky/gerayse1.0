@@ -92,6 +92,11 @@
             Importe {{ item.amount|money }}
             {% if item.pending_amount is not None %} - Pendiente {{ item.pending_amount|money }}{% endif %}
           </div>
+          {% if puede_modificar_rubro %}
+            <div class="list-actions">
+              <a class="button-secondary" href="{% url 'treasury:economic_rubro_change' detail.rubro.pk item.origen_cambio item.registro_id %}{% if periodo_qs %}?{{ periodo_qs }}{% endif %}">Modificar rubro</a>
+            </div>
+          {% endif %}
         </div>
       {% empty %}
         <p class="muted">No hay egresos ni deudas imputadas a este rubro para el período seleccionado.</p>

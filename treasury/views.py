@@ -3,7 +3,7 @@ from decimal import Decimal, InvalidOperation
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError
 from django.db.models import Count, Q, Sum
@@ -27,6 +27,7 @@ from .forms import (
     BankMovementImputationForm,
     BankPaymentMethodCorrectionForm,
     BankReconciliationFilterForm,
+    CambioRubroForm,
     CardAccreditationFilterForm,
     CardAccreditationForm,
     CashPaymentForm,
@@ -93,6 +94,12 @@ from .services import (
     build_economic_period_snapshot,
     build_economic_rubro_detail,
     build_disponibilidades_snapshot,
+    cambiar_rubro_de_registro,
+    importe_del_registro,
+    ORIGEN_CAMBIO_RUBRO_POR_SLUG,
+    referencia_en_composicion,
+    registro_para_cambio_de_rubro,
+    rubro_del_registro,
     build_financial_period_snapshot,
     build_payable_settlement_breakdown,
     build_special_commitments_snapshot,
@@ -179,6 +186,7 @@ TREASURY_WRITE_VIEW_NAMES = {
     "bank_movements_link",
     "bank_movements_imputation",
     "bank_movements_correct_method",
+    "economic_rubro_change",
     "pos_batches_create",
     "card_accreditations_register",
     "central_cash_create",
@@ -606,7 +614,83 @@ def economic_rubro_detail(request, rubro_id):
             "filter_form": filter_form,
             "back_url": back_url,
             "back_label": back_label,
+            "periodo_qs": periodo_qs,
+            "puede_modificar_rubro": request.user.can_write_treasury(),
         },
+    )
+
+
+def _periodo_qs_de_composicion(params) -> str:
+    """Filtros de la composicion del rubro que viajan ida y vuelta al
+    modificar el rubro de un registro. Solo estos tres: la composicion los
+    vuelve a validar con su propio formulario."""
+    return urlencode({key: params[key] for key in ("fecha_desde", "fecha_hasta", "sucursal") if params.get(key)})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def economic_rubro_change(request, rubro_id, origen, registro_id):
+    """Pasa un registro de la composicion del rubro a otro rubro."""
+    _require_treasury_admin(request)
+    from cashops.models import RubroOperativo
+
+    rubro = get_object_or_404(RubroOperativo, pk=rubro_id)
+    origen_valor = ORIGEN_CAMBIO_RUBRO_POR_SLUG.get(origen)
+    if origen_valor is None:
+        raise Http404("Origen desconocido.")
+    try:
+        registro = registro_para_cambio_de_rubro(
+            origen=origen_valor,
+            registro_id=registro_id,
+            empresa_ids=_get_empresa_ids(request),
+        )
+    except ObjectDoesNotExist:
+        raise Http404("No se encontro el registro.")
+
+    periodo_qs = _periodo_qs_de_composicion(request.GET)
+    back_url = reverse("treasury:economic_rubro_detail", args=[rubro.pk])
+    form_action = request.path
+    if periodo_qs:
+        back_url = f"{back_url}?{periodo_qs}"
+        form_action = f"{form_action}?{periodo_qs}"
+
+    form = CambioRubroForm(request.POST or None, rubro_actual=rubro)
+    if request.method == "POST" and form.is_valid():
+        try:
+            cambio = cambiar_rubro_de_registro(
+                origen=origen_valor,
+                registro=registro,
+                rubro_esperado=rubro,
+                rubro_nuevo=form.cleaned_data["rubro_nuevo"],
+                actor=request.user,
+            )
+        except PermissionDenied as error:
+            # Ej.: el egreso de caja pide el permiso de corregir movimientos.
+            form.add_error(None, str(error) or "No tenés permiso para cambiar el rubro de este registro.")
+        except ValidationError as error:
+            _handle_operation_error(form, error, "No se pudo cambiar el rubro.")
+        else:
+            messages.success(request, f"Listo: el registro pasó al rubro {cambio.rubro_nuevo.nombre}.")
+            return _hx_redirect(back_url) if _is_htmx(request) else redirect(back_url)
+
+    rubro_hoy = rubro_del_registro(origen_valor, registro)
+    subtitle = (
+        f"{referencia_en_composicion(origen_valor, registro)} - "
+        f"{_money(importe_del_registro(origen_valor, registro))}. "
+        f"Hoy suma en {rubro_hoy.nombre if rubro_hoy else 'ningún rubro'}. "
+        "Solo cambia el rubro: el importe, la fecha, la sucursal y los pagos quedan igual."
+    )
+    return _render_form(
+        request,
+        {
+            "title": "Modificar rubro",
+            "subtitle": subtitle,
+            "form": form,
+            "submit_label": "Cambiar rubro",
+            "back_url": back_url,
+            "form_action": form_action,
+        },
+        status=400 if request.method == "POST" and not form.is_valid() else 200,
     )
 
 

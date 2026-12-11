@@ -26,7 +26,7 @@ from .models import (
 )
 from .reparto import etiqueta_de_clave
 from .reportes.alcance import ReportScope, rango_de_meses
-from .services import CLASE_POR_MEDIO_DE_PAGO
+from .services import CLASE_POR_MEDIO_DE_PAGO, rubros_para_cambio
 from cashops.models import Empresa, RubroOperativo, Sucursal
 
 
@@ -1614,3 +1614,18 @@ class SupplierPaymentBatchForm(AltaIdempotenteMixin, TreasuryStyledFormMixin, fo
         if cleaned_data.get("medio_pago") == PagoTesoreria.MedioPago.EFECTIVO:
             cleaned_data["cuenta_bancaria"] = None
         return cleaned_data
+
+
+class CambioRubroForm(TreasuryStyledFormMixin, forms.Form):
+    """Elegir a que rubro pasa un registro de la composicion del rubro."""
+
+    rubro_nuevo = forms.ModelChoiceField(
+        queryset=RubroOperativo.objects.none(),
+        label="Rubro nuevo",
+        empty_label="Elegí el rubro",
+    )
+
+    def __init__(self, *args, rubro_actual=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["rubro_nuevo"].queryset = rubros_para_cambio(excluir=rubro_actual)
+        self._apply_input_classes()

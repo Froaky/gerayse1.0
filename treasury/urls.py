@@ -8,6 +8,11 @@ urlpatterns = [
     path("", views.index, name="index"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("economica/rubros/<int:rubro_id>/", views.economic_rubro_detail, name="economic_rubro_detail"),
+    path(
+        "economica/rubros/<int:rubro_id>/modificar-rubro/<slug:origen>/<int:registro_id>/",
+        views.economic_rubro_change,
+        name="economic_rubro_change",
+    ),
     path("economica/grupos/<int:grupo_id>/", views.economic_grupo_detail, name="economic_grupo_detail"),
     path("proveedores/", views.proveedores_list, name="proveedores_list"),
     path("proveedores/nuevo/", views.proveedores_create, name="proveedores_create"),

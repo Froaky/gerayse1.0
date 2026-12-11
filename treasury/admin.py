@@ -7,6 +7,7 @@ from django.forms.models import BaseInlineFormSet
 from .models import (
     AcreditacionTarjeta,
     CajaCentral,
+    CambioRubro,
     CategoriaCuentaPagar,
     ClaveReparto,
     ClaveRepartoSucursal,
@@ -310,3 +311,13 @@ class ClaveRepartoAdmin(TreasuryNoDeleteAdminMixin, admin.ModelAdmin):
     list_display = ("nombre", "empresa", "activa", "creado_en")
     list_filter = ("activa", "empresa")
     inlines = (ClaveRepartoSucursalInline,)
+
+
+@admin.register(CambioRubro)
+class CambioRubroAdmin(TreasuryReadOnlyAdminMixin, admin.ModelAdmin):
+    """Registros pasados a otro rubro desde la composicion del rubro. Solo
+    lectura: es el rastro, no se carga ni se corrige a mano."""
+
+    list_display = ("creado_en", "origen", "registro_id", "descripcion", "importe", "rubro_anterior", "rubro_nuevo", "creado_por")
+    list_filter = ("origen", "rubro_anterior", "rubro_nuevo")
+    search_fields = ("descripcion",)

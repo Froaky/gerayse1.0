@@ -118,6 +118,7 @@ AYUDA_POR_PANTALLA = {
     "treasury:index": _tesoreria("inicio"),
     "treasury:dashboard": _tesoreria("inicio"),
     "treasury:economic_rubro_detail": _tesoreria("inicio"),
+    "treasury:economic_rubro_change": _tesoreria("inicio"),
     "treasury:economic_grupo_detail": _tesoreria("inicio"),
     "treasury:proveedores_list": _tesoreria("proveedores"),
     "treasury:proveedores_create": _tesoreria("proveedores"),

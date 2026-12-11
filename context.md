@@ -4,6 +4,34 @@ Last updated: 2026-10-21
 
 ## Current Session
 
+### Modificar rubro desde la composicion del rubro (2026-12-11)
+
+- Pedido de Tais (11/12, wpp, con fotos de "Composicion de MANTENIMIENTO"): "un boton que diga
+  modificar rubro" en cada registro de Ver composicion.
+- Contrato (ACEPTABLE tirando a OPTIMA: no mueve plata y queda rastro): boton "Modificar rubro" en
+  cada fila de `economic_rubro_detail` -> pantalla con un desplegable de rubros (activos, no de
+  sistema, sin el actual) -> `cambiar_rubro_de_registro()` -> vuelve a la composicion con los
+  mismos filtros. Solo cambia la clasificacion: importe, fecha, sucursal, periodo, estado y pagos
+  quedan igual. Ruta `economica/rubros/<rubro>/modificar-rubro/<origen>/<id>/`, permiso de
+  escritura de tesoreria (el boton no se muestra sin el).
+- Por origen: deuda -> se le pone una categoria del rubro nuevo
+  (`get_or_create_payable_category_for_rubro`, la del alta de deuda del cajero; si el rubro no
+  tiene categoria activa, crea una con su nombre). NO se edita la categoria vieja (moveria todas
+  sus deudas). Vale con pagos y pagada: los pagos no guardan rubro y el gasto economico es el
+  importe total. Egreso de caja -> `update_box_movement` con el mismo monto (pide el permiso de
+  corregir movimientos y deja `MovimientoCajaCorreccion`). Caja fuerte -> solo el rubro del
+  EGRESO_ADMIN. Banco -> `complete_bank_movement_imputation` con la misma sucursal y periodo.
+- Resguardos: si el registro ya no esta en el rubro de la pantalla (otra pestaña lo movio), error
+  y no pisa. Alcance por empresa igual al de la composicion (ajeno = 404). Bloqueos
+  `select_for_update()` sin joins (compilados contra Postgres: FOR UPDATE de una sola tabla).
+- Rastro: modelo nuevo `CambioRubro` (origen, registro, descripcion, importe, rubro anterior y
+  nuevo, quien, cuando). Migracion `treasury/0041`: tabla nueva, sin datos. Se consulta en
+  /admin/ -> Cambio rubros (solo lectura); en la app no hay pantalla para verlo.
+- Ayuda: la pantalla va a la guia de tesoreria (Inicio) y la guia suma un parrafo. La novedad en
+  `ayuda/novedades.py` va cuando pase a `main`, con esa fecha.
+- Tests: `treasury.tests_cambio_rubro` (16). Suite completa 1.668 OK. Probado en la copia de la
+  base de demo: deuda pagada, egreso de caja, caja fuerte y banco; los totales cierran.
+
 ### Servicio vencido solo desde el 10, hasta registrar el mes pagado (2026-12-10)
 
 - Pedido de Mateo (10/12): "el 10 deberia decir servicio vencido hasta que yo lo saque". Antes,

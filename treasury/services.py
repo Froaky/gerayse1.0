@@ -14,6 +14,7 @@ from .models import (
     AcreditacionTarjeta,
     ArqueoDisponibilidades,
     CajaCentral,
+    CambioRubro,
     CategoriaCuentaPagar,
     CierreMensualTesoreria,
     CompromisoEspecial,
@@ -3424,6 +3425,216 @@ def build_economic_period_snapshot(*, date_from: date, date_to: date, sucursal=N
     }
 
 
+# --- Modificar rubro desde la composicion del rubro ------------------------
+#
+# Pedido de la administracion (11/12/2026): en la composicion de un rubro, cada
+# registro lleva un boton para pasarlo a otro rubro. Solo cambia la
+# clasificacion economica: importe, fecha, sucursal, periodo y pagos quedan
+# igual, asi que no se toca plata. Cada cambio queda en `CambioRubro`.
+
+# Tramo de la URL de cada origen de la composicion.
+SLUG_ORIGEN_CAMBIO_RUBRO = {
+    CambioRubro.Origen.DEUDA: "deuda",
+    CambioRubro.Origen.EGRESO_CAJA: "egreso-caja",
+    CambioRubro.Origen.EGRESO_CAJA_FUERTE: "egreso-caja-fuerte",
+    CambioRubro.Origen.EGRESO_BANCO: "egreso-banco",
+}
+ORIGEN_CAMBIO_RUBRO_POR_SLUG = {slug: origen for origen, slug in SLUG_ORIGEN_CAMBIO_RUBRO.items()}
+
+
+def referencia_en_composicion(origen: str, registro) -> str:
+    """Texto con el que el registro aparece en la composicion del rubro."""
+    if origen == CambioRubro.Origen.DEUDA:
+        bits = [registro.proveedor.razon_social, registro.concepto]
+        if registro.referencia_comprobante:
+            bits.append(registro.referencia_comprobante)
+        return " - ".join(bits)
+    if origen == CambioRubro.Origen.EGRESO_CAJA:
+        return registro.observacion or registro.categoria or f"Movimiento #{registro.pk}"
+    if origen == CambioRubro.Origen.EGRESO_CAJA_FUERTE:
+        return registro.concepto or f"Movimiento caja central #{registro.pk}"
+    bits = [registro.concepto]
+    if registro.cuenta_bancaria_id:
+        bits.append(registro.cuenta_bancaria.nombre)
+    return " - ".join(bit for bit in bits if bit) or f"Movimiento bancario #{registro.pk}"
+
+
+def rubros_para_cambio(*, excluir=None):
+    """Rubros a los que se puede pasar un registro: activos y no de sistema
+    (la misma regla que piden la categoria de deuda y el gasto de caja)."""
+    from cashops.models import RubroOperativo
+
+    rubros = RubroOperativo.objects.filter(activo=True, es_sistema=False).order_by("nombre")
+    if excluir is not None:
+        rubros = rubros.exclude(pk=excluir.pk)
+    return rubros
+
+
+def registro_para_cambio_de_rubro(*, origen: str, registro_id: int, empresa_ids=None):
+    """Busca un registro de la composicion dentro de las empresas del usuario.
+
+    Mismo alcance por empresa que `build_economic_rubro_detail`: lo que no se ve
+    en la composicion no se puede pasar de rubro. Si no esta, levanta
+    `DoesNotExist` (la vista responde 404).
+    """
+    from cashops.models import MovimientoCaja
+
+    if origen == CambioRubro.Origen.DEUDA:
+        registros = CuentaPorPagar.objects.select_related("proveedor", "categoria__rubro_operativo", "sucursal")
+        if empresa_ids is not None:
+            registros = (
+                registros.filter(Q(sucursal__empresa_id__in=empresa_ids) | Q(sucursal__isnull=True))
+                if empresa_ids
+                else registros.none()
+            )
+    elif origen == CambioRubro.Origen.EGRESO_CAJA:
+        registros = MovimientoCaja.objects.select_related("caja__sucursal", "rubro_operativo")
+        if empresa_ids is not None:
+            registros = registros.filter(caja__sucursal__empresa_id__in=empresa_ids)
+    elif origen == CambioRubro.Origen.EGRESO_CAJA_FUERTE:
+        registros = MovimientoCajaCentral.objects.select_related("sucursal_gasto", "rubro_operativo")
+        if empresa_ids is not None:
+            registros = registros.filter(sucursal_gasto__empresa_id__in=empresa_ids)
+    elif origen == CambioRubro.Origen.EGRESO_BANCO:
+        registros = MovimientoBancario.objects.select_related(
+            "sucursal_gasto", "rubro_operativo", "cuenta_bancaria"
+        )
+        if empresa_ids is not None:
+            registros = registros.filter(sucursal_gasto__empresa_id__in=empresa_ids)
+    else:
+        raise ValueError(f"Origen desconocido: {origen}")
+    return registros.get(pk=registro_id)
+
+
+def rubro_del_registro(origen: str, registro):
+    """Rubro en el que hoy suma el registro. La deuda lo toma de su categoria."""
+    if origen == CambioRubro.Origen.DEUDA:
+        return registro.categoria.rubro_operativo
+    return registro.rubro_operativo
+
+
+def importe_del_registro(origen: str, registro) -> Decimal:
+    if origen == CambioRubro.Origen.DEUDA:
+        return registro.importe_total
+    return registro.monto
+
+
+def _asegurar_rubro_esperado(rubro_actual, rubro_esperado) -> None:
+    # Si otro usuario (u otra pestaña) ya lo paso de rubro, no se pisa: la
+    # pantalla que se estaba mirando quedo vieja.
+    if rubro_actual is None or rubro_actual.pk != rubro_esperado.pk:
+        raise ValidationError(
+            {
+                "__all__": (
+                    f"Este registro ya no está en {rubro_esperado.nombre}. "
+                    "Actualizá la composición y volvé a intentar."
+                )
+            }
+        )
+
+
+@transaction.atomic
+def cambiar_rubro_de_registro(
+    *,
+    origen: str,
+    registro,
+    rubro_esperado,
+    rubro_nuevo,
+    actor=None,
+) -> CambioRubro:
+    """Pasa un registro de la composicion de `rubro_esperado` a `rubro_nuevo`.
+
+    - Deuda: el rubro sale de la categoria, asi que se le pone una categoria
+      del rubro nuevo (`get_or_create_payable_category_for_rubro`, la misma que
+      usa el alta de deuda del cajero). No se edita la categoria vieja: eso
+      moveria todas sus deudas. Vale tambien con pagos, porque los pagos no
+      guardan rubro y el gasto economico de la deuda es su importe total.
+    - Egreso de caja: por `update_box_movement`, con su permiso de correccion y
+      su rastro en `MovimientoCajaCorreccion`; monto y observacion no cambian.
+    - Egreso de caja fuerte: solo el rubro del EGRESO_ADMIN.
+    - Egreso de banco: por `complete_bank_movement_imputation`, con la misma
+      sucursal y el mismo periodo.
+    """
+    from cashops.models import MovimientoCaja
+    from cashops.services import update_box_movement
+
+    _require_actor(actor)
+    if rubro_nuevo is None:
+        raise ValidationError({"rubro_nuevo": "Elegí el rubro nuevo."})
+    if not rubro_nuevo.activo or rubro_nuevo.es_sistema:
+        raise ValidationError({"rubro_nuevo": "El rubro nuevo tiene que estar activo y no puede ser de sistema."})
+    if rubro_nuevo.pk == rubro_esperado.pk:
+        raise ValidationError({"rubro_nuevo": "El registro ya está en ese rubro."})
+
+    if origen == CambioRubro.Origen.DEUDA:
+        # Sin select_related: categoria -> rubro_operativo es nullable y el
+        # FOR UPDATE sobre un LEFT JOIN falla en Postgres.
+        locked = CuentaPorPagar.objects.select_for_update().get(pk=registro.pk)
+        if locked.estado == CuentaPorPagar.Estado.ANULADA:
+            raise ValidationError({"__all__": "La deuda está anulada; no se puede cambiar de rubro."})
+        rubro_anterior = locked.categoria.rubro_operativo
+        _asegurar_rubro_esperado(rubro_anterior, rubro_esperado)
+        locked.categoria = get_or_create_payable_category_for_rubro(rubro_nuevo, actor=actor)
+        locked.actualizado_por = actor
+        # Solo cambia la categoria, ya validada (activa y con rubro). Sin
+        # full_clean para que una regla de otro campo en una deuda historica no
+        # trabe una reclasificacion que no la toca.
+        locked.save(update_fields=["categoria", "actualizado_por", "actualizado_en"])
+        actualizado = locked
+    elif origen == CambioRubro.Origen.EGRESO_CAJA:
+        locked = MovimientoCaja.objects.select_for_update().get(pk=registro.pk)
+        if locked.tipo != MovimientoCaja.Tipo.GASTO or locked.estado != MovimientoCaja.Estado.REGISTRADO:
+            raise ValidationError({"__all__": "Solo se puede cambiar el rubro de un gasto de caja registrado."})
+        rubro_anterior = locked.rubro_operativo
+        _asegurar_rubro_esperado(rubro_anterior, rubro_esperado)
+        actualizado = update_box_movement(
+            movement=locked,
+            monto=locked.monto,
+            categoria=locked.categoria,
+            observacion=locked.observacion,
+            rubro_operativo=rubro_nuevo,
+            motivo=f"Cambio de rubro de {rubro_anterior.nombre} a {rubro_nuevo.nombre} desde la situación económica.",
+            actor=actor,
+        )
+    elif origen == CambioRubro.Origen.EGRESO_CAJA_FUERTE:
+        locked = MovimientoCajaCentral.objects.select_for_update().get(pk=registro.pk)
+        if (
+            locked.tipo != MovimientoCajaCentral.Tipo.EGRESO_ADMIN
+            or locked.estado != MovimientoCajaCentral.Estado.REGISTRADO
+        ):
+            raise ValidationError(
+                {"__all__": "Solo se puede cambiar el rubro de un egreso administrativo registrado."}
+            )
+        rubro_anterior = locked.rubro_operativo
+        _asegurar_rubro_esperado(rubro_anterior, rubro_esperado)
+        locked.rubro_operativo = rubro_nuevo
+        locked.save(update_fields=["rubro_operativo"])
+        actualizado = locked
+    elif origen == CambioRubro.Origen.EGRESO_BANCO:
+        locked = MovimientoBancario.objects.select_for_update().get(pk=registro.pk)
+        rubro_anterior = locked.rubro_operativo
+        _asegurar_rubro_esperado(rubro_anterior, rubro_esperado)
+        actualizado = complete_bank_movement_imputation(
+            movement=locked,
+            rubro_operativo=rubro_nuevo,
+            sucursal_gasto=locked.sucursal_gasto,
+            periodo_pago=locked.periodo_pago,
+            actor=actor,
+        )
+    else:
+        raise ValueError(f"Origen desconocido: {origen}")
+
+    return CambioRubro.objects.create(
+        origen=origen,
+        registro_id=actualizado.pk,
+        descripcion=referencia_en_composicion(origen, actualizado)[:255],
+        importe=importe_del_registro(origen, actualizado),
+        rubro_anterior=rubro_anterior,
+        rubro_nuevo=rubro_nuevo,
+        creado_por=actor,
+    )
+
+
 def build_economic_rubro_detail(*, rubro_id: int, date_from: date, date_to: date, sucursal=None, empresa_ids=None) -> dict:
     if date_to < date_from:
         raise ValidationError({"fecha_hasta": "La fecha hasta no puede ser anterior a la fecha desde."})
@@ -3498,11 +3709,13 @@ def build_economic_rubro_detail(*, rubro_id: int, date_from: date, date_to: date
             {
                 "date": movement.caja.fecha_operativa,
                 "origin": "Egreso de caja",
-                "reference": movement.observacion or movement.categoria or f"Movimiento #{movement.pk}",
+                "reference": referencia_en_composicion(CambioRubro.Origen.EGRESO_CAJA, movement),
                 "sucursal": movement.caja.sucursal,
                 "status": "Registrado",
                 "amount": movement.monto,
                 "source": "cash_expense",
+                "registro_id": movement.pk,
+                "origen_cambio": SLUG_ORIGEN_CAMBIO_RUBRO[CambioRubro.Origen.EGRESO_CAJA],
             }
         )
 
@@ -3513,27 +3726,28 @@ def build_economic_rubro_detail(*, rubro_id: int, date_from: date, date_to: date
             {
                 "date": movement.fecha,
                 "origin": "Egreso tesoreria caja central",
-                "reference": movement.concepto or f"Movimiento caja central #{movement.pk}",
+                "reference": referencia_en_composicion(CambioRubro.Origen.EGRESO_CAJA_FUERTE, movement),
                 "sucursal": movement.sucursal_gasto,
                 "status": "Imputado",
                 "amount": movement.monto,
                 "source": "central_treasury_expense",
+                "registro_id": movement.pk,
+                "origen_cambio": SLUG_ORIGEN_CAMBIO_RUBRO[CambioRubro.Origen.EGRESO_CAJA_FUERTE],
             }
         )
     for movement in bank_treasury_expenses.order_by("periodo_pago", "fecha", "id"):
         treasury_total += movement.monto
-        reference_bits = [movement.concepto]
-        if movement.cuenta_bancaria_id:
-            reference_bits.append(movement.cuenta_bancaria.nombre)
         items.append(
             {
                 "date": movement.fecha,
                 "origin": "Egreso tesoreria banco",
-                "reference": " - ".join(bit for bit in reference_bits if bit) or f"Movimiento bancario #{movement.pk}",
+                "reference": referencia_en_composicion(CambioRubro.Origen.EGRESO_BANCO, movement),
                 "sucursal": movement.sucursal_gasto,
                 "status": "Imputado",
                 "amount": movement.monto,
                 "source": "bank_treasury_expense",
+                "registro_id": movement.pk,
+                "origen_cambio": SLUG_ORIGEN_CAMBIO_RUBRO[CambioRubro.Origen.EGRESO_BANCO],
             }
         )
 
@@ -3542,19 +3756,18 @@ def build_economic_rubro_detail(*, rubro_id: int, date_from: date, date_to: date
     for payable in payables.order_by("periodo_referencia", "fecha_vencimiento", "id"):
         debt_total += payable.importe_total
         debt_pending_total += payable.saldo_pendiente
-        reference_bits = [payable.proveedor.razon_social, payable.concepto]
-        if payable.referencia_comprobante:
-            reference_bits.append(payable.referencia_comprobante)
         items.append(
             {
                 "date": payable.periodo_referencia,
                 "origin": "Deuda del periodo",
-                "reference": " - ".join(reference_bits),
+                "reference": referencia_en_composicion(CambioRubro.Origen.DEUDA, payable),
                 "sucursal": payable.sucursal,
                 "status": payable.urgency_label if payable.estado_visible == "VENCIDA" else payable.get_estado_display(),
                 "amount": payable.importe_total,
                 "pending_amount": payable.saldo_pendiente,
                 "source": "period_payable",
+                "registro_id": payable.pk,
+                "origen_cambio": SLUG_ORIGEN_CAMBIO_RUBRO[CambioRubro.Origen.DEUDA],
             }
         )
 
