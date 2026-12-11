@@ -53,6 +53,16 @@ class Novedad:
 # De la más nueva a la más vieja.
 NOVEDADES = [
     Novedad(
+        date(2026, 12, 11),
+        "tesoreria",
+        "Modificar rubro desde la composición",
+        "En Ver composición de un rubro, cada registro tiene el botón Modificar rubro: elegís "
+        "el rubro correcto y pasa ahí con todo lo demás igual (importe, fecha, local, mes y "
+        "pagos). Sirve para facturas ya pagadas, gastos de caja y egresos de caja fuerte o banco.",
+        "tesoreria-administracion",
+        "inicio",
+    ),
+    Novedad(
         date(2026, 12, 7),
         "caja",
         "Seguimiento de cajas más rápido",
