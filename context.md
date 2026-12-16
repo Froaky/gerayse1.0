@@ -4,6 +4,56 @@ Last updated: 2026-12-16
 
 ## Current Session
 
+### Lectura gerencial, etapa 2: varias sucursales, efectivo consolidado, composiciones y libro (2026-12-16)
+
+- Completa el pedido de la administracion (PDF 12/2026). Todo es lectura: no hay migraciones ni
+  reglas nuevas de escritura. En `staging`; a `main` cuando lo indique Mateo.
+- Varias sucursales: `build_financial_period_snapshot`, `build_economic_period_snapshot`,
+  `build_economic_rubro_detail`, `scope_central_cash_movements`, `_central_cash_balance_until` e
+  `_internal_sales` aceptan `sucursales=` (lista) ademas de `sucursal=`. El filtro compartido
+  (`templates/treasury/partials/filtro_periodo.html`, `_filtro_de_periodo` en views) manda el
+  parametro `sucursal` repetido. Regla: ninguna tildada o varias que son todas = consolidado
+  (`None`); UNA sola tildada es siempre ese local. Objetivos por local y creditos bancarios solo
+  con una / sin sucursales. El listado de Movimientos bancarios acepta 2+ sucursales cuando se
+  llega con el parametro repetido; Egresos en efectivo sigue filtrando una sola.
+- Efectivo consolidado (`treasury/efectivo_consolidado.py`): "Caja ingresos / egresos / neto" de
+  Percibido = cajas de sucursales + Tesoreria (caja fuerte), sin duplicar. Quedan afuera:
+  APERTURA y traspasos entre cajas del mismo local; del lado de la boveda, INGRESO_CAJA y todo
+  movimiento con `caja_cierre` (ya esta contado en la caja). Sin sucursales elegidas tampoco
+  cuentan las transferencias entre locales. Depositos y retiros de banco SI cuentan (son efectivo
+  que sale/entra; del otro lado son credito/debito bancario). Por sucursal, el pago de una
+  factura va al local de la factura. Composicion: `treasury:composicion_efectivo`
+  (`?sentido=ingreso|egreso`), con subtotales por origen y por rubro o clase de movimiento.
+  `cash_income/cash_expense/cash_net` del snapshot financiero NO cambiaron (los usa Analisis).
+- Ventas internas al consolidar: claves nuevas del snapshot economico
+  `internal_eliminated_total`, `sales_consolidated`, `expense_consolidated`,
+  `margin_pct_consolidated`, `expense_pct_consolidated`. Se elimina la venta interna cuando el
+  local que vende y el que compra estan los dos en la consulta (sin sucursales: siempre). El
+  resultado en pesos no cambia; el % se calcula sobre ventas consolidadas. Las usa SOLO la
+  pantalla gerencial; Analisis sigue con `sales_total`/`expense_total` (rubro por rubro la venta
+  interna sigue de los dos lados, con su leyenda). La deuda pendiente NO elimina las internas.
+- Composiciones de Devengado (`treasury/composicion_devengado.py`): `treasury:composicion_ventas`
+  (por caja y medio de cobro) y `treasury:composicion_gastos` (`?pendientes=1` = Deuda pendiente
+  sin pagar). Columnas del pedido: fecha, sucursal, concepto, rubro, proveedor, importe, estado y
+  fecha de pago, origen de los fondos, medio de pago, comprobante; subtotales por rubro y origen.
+  REPITEN las consultas de la lectura economica: si cambia una regla alla hay que cambiarla aca.
+  Lo cuidan los tests que comparan lista vs cuadro en cuatro alcances
+  (`ComposicionDevengadoTests`, `EliminacionAlConsolidarTests`). "Margen" sigue yendo a Analisis.
+- Libro en Tesoreria (`treasury/libro_tesoreria.py`, dentro de `treasury:dashboard`, ancla
+  `#libro`): fecha, sucursal, concepto, rubro, proveedor/beneficiario, ingresos, egresos y saldo
+  acumulado; totales de ingresos, egresos y neto. Sin sucursales el acumulado arranca del saldo
+  real anterior y cierra en el saldo real; con sucursales arranca en cero. Muestra el saldo REAL
+  (puede ser negativo). El filtro no toca el saldo de arriba. Tope 500 renglones (los ultimos).
+  Altas y anulaciones siguen en Efectivo central.
+- Topes de pantalla: composiciones 1500 filas (ventas de un mes de varios locales lo supera: se
+  avisa y los totales son del periodo completo). Sin exportar a Excel (no se pidio).
+- SIGUEN ABIERTOS los dos supuestos de la etapa 1 (descubierto resta del total; pendiente de
+  acreditacion del mes en curso) y uno nuevo: que los depositos al banco cuenten como "Caja
+  egresos" (y los retiros como ingresos).
+- Pendiente: capturas nuevas de la guia de tesoreria (`/docs/`) y la novedad en
+  `ayuda/novedades.py` al pasar a main.
+- Tests: `treasury.tests_lectura_gerencial` (57) y `treasury.tests_venta_interna` (+6).
+
 ### Lectura gerencial, etapa 1: Inicio, Devengado/Percibido y Tesoreria (2026-12-16)
 
 - Pedido de la administracion (PDF "Modificaciones solicitadas", 12/2026, aprobado y presupuestado):
@@ -39,9 +89,8 @@ Last updated: 2026-12-16
 - SUPUESTO a confirmar con la administracion: el descubierto RESTA del total de disponibilidades
   (`total_consolidated` no cambio). Si piden lo contrario, es una linea en el snapshot.
 - SUPUESTO: "Pendiente de acreditacion" del Inicio = mes en curso (misma formula de siempre).
-- Riesgo conocido: "Caja egresos" (cajas de locales, todo egreso que mueve saldo) no coincide
-  con el total de "Egresos en efectivo" (suma caja fuerte y excluye lo que no es gasto). Se
-  resuelve en la etapa 2 con el efectivo consolidado.
+- Riesgo conocido (resuelto en la etapa 2 con el efectivo consolidado): "Caja egresos" de las
+  cajas de locales no coincidia con el total de "Egresos en efectivo".
 - Tests: `treasury.tests_lectura_gerencial` (22). Los tests que miraban el dashboard viejo ahora
   miran `treasury:analisis`. Sin migraciones.
 

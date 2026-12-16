@@ -87,7 +87,7 @@ GUIAS = [
         "tesoreria",
         "Administración",
         "Validar las cajas, deudas y pagos a proveedores, bancos, caja fuerte, tarjetas, cierre del mes y reportes.",
-        "27 de noviembre de 2026",
+        "16 de diciembre de 2026",
     ),
     Guia(
         "asistencia-administracion",

@@ -25,7 +25,7 @@
         <ol>
           <li><a href="#recorrido">El recorrido de la plata</a></li>
           <li><a href="#permisos">Permisos, empresas y menú</a></li>
-          <li><a href="#inicio">El Inicio</a></li>
+          <li><a href="#inicio">El Inicio y la lectura gerencial</a></li>
           <li><a href="#cajas">Las cajas de los locales</a></li>
           <li><a href="#proveedores">Proveedores y categorías</a></li>
           <li><a href="#deudas">Deudas y facturas</a></li>
@@ -97,7 +97,9 @@
         <table>
           <thead><tr><th>En el menú</th><th>Qué hay</th></tr></thead>
           <tbody>
-            <tr><td class="k">Inicio</td><td>El tablero con los saldos, la deuda y el resultado del período.</td></tr>
+            <tr><td class="k">Inicio</td><td>Las disponibilidades a la fecha: caja fuerte, banco, total y pendiente de acreditación.</td></tr>
+            <tr><td class="k">Devengado y Percibido</td><td>El resultado del período (ventas, gastos, margen) y la plata que se movió (efectivo y banco).</td></tr>
+            <tr><td class="k">Tesorería</td><td>El saldo de caja fuerte, los accesos rápidos y el libro de ingresos y egresos.</td></tr>
             <tr><td class="k">Deudas</td><td>Las cuentas por pagar: facturas cargadas, pagadas o no.</td></tr>
             <tr><td class="k">Pagos</td><td>Los pagos registrados y los botones para pagar.</td></tr>
             <tr><td class="k">Bancos</td><td>Los movimientos de las cuentas bancarias.</td></tr>
@@ -110,44 +112,61 @@
     </section>
 
     <section id="inicio">
-      <h2><span class="n">3</span>El Inicio</h2>
-      <p><b>Inicio</b> abre el «Dashboard financiero». Arriba elegís qué mirar: <span class="boton boton--borde">Consolidado</span> o un local (hay un botón por local, con su código), y el período con <b>Fecha desde</b>, <b>Fecha hasta</b> y <span class="boton">Aplicar periodo</span>. Al entrar muestra del día 1 del mes a hoy.</p>
-      {% captura "tesoreria-tablero" "El Inicio de Tesorería, con los saldos, la deuda y los vencimientos." %}
+      <h2><span class="n">3</span>El Inicio y la lectura gerencial</h2>
+      <p>Al entrar a Gerayse caés en <b>Inicio</b>: «Disponibilidades a la fecha». Son cuatro números de las empresas que tenés seleccionadas, sin elegir fechas ni locales, que se actualizan solos con cada movimiento.</p>
       <div class="tabla-scroll">
         <table>
           <thead><tr><th>Tarjeta</th><th>Qué es</th></tr></thead>
           <tbody>
-            <tr><td class="k">Caja fuerte general</td><td>El efectivo que hay en la caja fuerte a la fecha de corte.</td></tr>
-            <tr><td class="k">Banco</td><td>La suma de los saldos de las cuentas bancarias activas a esa fecha.</td></tr>
-            <tr><td class="k">Total consolidado</td><td>Caja fuerte más banco.</td></tr>
-            <tr><td class="k">Pendiente de acreditación</td><td>Las ventas con tarjeta del período menos lo que el banco ya acreditó. Si da negativo, el banco acreditó más de lo vendido en ese período.</td></tr>
-            <tr><td class="k">Deuda pendiente (acumulada)</td><td>Lo que falta pagar de <b>toda la historia</b>, no solo del período.</td></tr>
-            <tr><td class="k">Banco menos deuda pendiente</td><td>Si el saldo del banco alcanza para cubrir la deuda. No cuenta la caja fuerte. Solo en la vista consolidada.</td></tr>
-            <tr><td class="k">Critico, Proximo, En plazo</td><td>La deuda según cuándo vence: menos de 4 días (incluye lo vencido), de 4 a 7, y 8 o más.</td></tr>
+            <tr><td class="k">Caja fuerte</td><td>El efectivo que hay hoy en la caja fuerte.</td></tr>
+            <tr><td class="k">Banco</td><td>La suma de los saldos de las cuentas bancarias activas.</td></tr>
+            <tr><td class="k">Total de disponibilidades</td><td>Caja fuerte más banco.</td></tr>
+            <tr><td class="k">Pendiente de acreditación</td><td>Las ventas con tarjeta del mes en curso menos lo que el banco ya acreditó.</td></tr>
           </tbody>
         </table>
       </div>
-      <h3>Situación financiera por período</h3>
-      <p>La plata que se movió de verdad en el período: ingresos y egresos de las cajas de los locales, salidas de la caja fuerte y créditos y débitos del banco.</p>
-      <h3>Situación económica y rentabilidad</h3>
-      <p>Lo que se vendió y lo que costó:</p>
+      <div class="nota nota--gris"><span class="nota__titulo">La caja fuerte no se muestra en negativo</span><p>Si una empresa gastó más efectivo del que tenía (porque la otra se lo prestó), vas a ver <b>Caja fuerte $ 0</b> y al lado <b>Efectivo erogado descubierto</b> con el importe en negativo. Mirando las dos empresas juntas, el préstamo se compensa solo. En el libro de la caja fuerte el saldo sigue siendo el real.</p></div>
+
+      <h3>Devengado y Percibido</h3>
+      <p>En el menú, <b>Devengado y Percibido</b> tiene dos pestañas. Arriba elegís las <b>Sucursales</b> (una, varias o todas: si no tildás ninguna, son todas) y el período con <b>Fecha desde</b>, <b>Fecha hasta</b> y <span class="boton">Aplicar</span>. Al entrar muestra del día 1 del mes a hoy.</p>
+      <p><b>Devengado (Rentabilidad)</b> es lo que se vendió y lo que costó en el período, esté pagado o no:</p>
+      <div class="tabla-scroll">
+        <table>
+          <thead><tr><th>Cuadro</th><th>Qué es</th></tr></thead>
+          <tbody>
+            <tr><td class="k">Ventas del período</td><td>Las ventas de las cajas, por cualquier medio de cobro.</td></tr>
+            <tr><td class="k">Gastos del período</td><td>Los egresos de caja, los gastos de Tesorería (caja fuerte y banco) y las facturas del período por su importe total, <b>incluidas las que todavía no pagaste</b>.</td></tr>
+            <tr><td class="k">Deuda pendiente sin pagar</td><td>Lo que falta pagar de las facturas del período. Es informativo: ya está dentro de los gastos.</td></tr>
+            <tr><td class="k">Margen estimado</td><td>Ventas menos gastos, en pesos y en porcentaje sobre las ventas.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Las ventas internas entre locales propios (lo que la panadería les factura a las cafeterías, por ejemplo) <b>no se cuentan</b> cuando los dos locales están en la consulta: se quitan de las ventas y de los gastos por igual, así que el margen en pesos no cambia. La pantalla te avisa cuánto quitó.</p>
+      <p><b>Percibido (Situación financiera)</b> es la plata que se movió de verdad:</p>
       <ul>
-        <li><b>Ventas base</b>: las ventas de las cajas, de todos los medios.</li>
-        <li><b>Gasto caja</b>: los egresos por rubro que cargaron los cajeros.</li>
-        <li><b>Gasto tesoreria</b>: los gastos sin factura que cargaste vos, con rubro, local y mes.</li>
-        <li><b>Gasto en deuda del periodo</b>: las facturas imputadas al período por su importe total, <b>incluidas las ya pagadas</b>. Es lo que costó, no lo que falta pagar. Al lado, <b>De eso, falta pagar</b>.</li>
-        <li><b>Resultado economico</b> y <b>Margen estimado</b>: ventas menos los tres gastos.</li>
+        <li><b>Efectivo</b>: Caja ingresos, Caja egresos y Caja neto. Suma las cajas de las sucursales y la caja fuerte, sin contar dos veces lo que una caja le entrega a la caja fuerte al cerrar. Los depósitos y retiros del banco sí figuran, porque es efectivo que salió o entró.</li>
+        <li><b>Banco</b>: Créditos, Débitos y Banco neto de las cuentas bancarias.</li>
+      </ul>
+      <p>Cada cuadro tiene <span class="boton boton--borde">Ver composición</span>, que abre el detalle de ese número, uno por uno: fecha, sucursal, concepto, rubro, proveedor, importe, estado y fecha de pago, de dónde salió la plata, medio de pago y comprobante, con subtotales. El total de la lista es siempre el del cuadro. Los de Banco te llevan a los movimientos bancarios ya filtrados.</p>
+
+      <h3>Análisis administrativo</h3>
+      <p>Desde <b>Ver composición</b> del Margen llegás al «Análisis administrativo», el detalle completo de siempre: los saldos, la deuda por urgencia, las acreditaciones, los saldos de cada cuenta y el resultado rubro por rubro.</p>
+      {% captura "tesoreria-tablero" "El Análisis administrativo, con los saldos, la deuda y el resultado del período." %}
+      <ul>
+        <li><b>Deuda pendiente (acumulada)</b>: lo que falta pagar de <b>toda la historia</b>, no solo del período.</li>
+        <li><b>Critico, Proximo, En plazo</b>: la deuda según cuándo vence: menos de 4 días (incluye lo vencido), de 4 a 7, y 8 o más. El listado de vencimientos, uno por uno, está en <a href="#deudas">Deudas</a>.</li>
+        <li><b>Ventas base</b>, <b>Gasto caja</b>, <b>Gasto tesoreria</b> y <b>Gasto en deuda del periodo</b>: los mismos números de Devengado, abiertos por origen. Acá las ventas internas siguen figurando de los dos lados, con su aclaración.</li>
       </ul>
       <p>Abajo, una fila por rubro o por grupo de rubros. Con <span class="boton boton--borde">Ver composición</span> ves, registro por registro, de qué movimientos y facturas sale el total de ese rubro; con <span class="boton boton--borde">Ver desglose</span>, los rubros de un grupo.</p>
       <p>Si un registro quedó en el rubro equivocado, tocá <span class="boton boton--borde">Modificar rubro</span> en esa fila, elegí el rubro correcto y <span class="boton">Cambiar rubro</span>. Pasa al otro rubro con todo lo demás igual: importe, fecha, local, mes y, si es una factura, sus pagos. Sirve también para facturas ya pagadas.</p>
       <div class="nota nota--gris"><span class="nota__titulo">Recordá</span><p>Las ventas y los gastos de caja se toman por la fecha exacta del filtro. Las facturas y los gastos de tesorería se toman por <b>mes completo</b>, según el mes al que los imputaste. Por eso, para mirar el resultado, conviene filtrar meses enteros.</p></div>
       <div class="nota nota--aviso"><span class="nota__titulo">Si aparece «Gasto sin imputar»</span><p>Hay egresos a los que les falta rubro, local o mes, y no entran en el resultado hasta que los completes. Los del banco se completan desde <a href="#bancos">Bancos</a>.</p></div>
-      <h3>El resto del Inicio</h3>
+
+      <h3>La pantalla Tesorería</h3>
       <ul>
-        <li><b>Acreditaciones y pendientes</b>: ventas con tarjeta, acreditado neto, descuentos y acreditado bruto del período.</li>
-        <li><b>Saldos bancarios</b>: el saldo de cada cuenta al corte.</li>
-        <li><b>Vencimientos</b>: toda la deuda pendiente, ordenada por urgencia: <span class="chip chip--peligro">Vencida</span> <span class="chip chip--peligro">Vence hoy</span> <span class="chip chip--peligro">Urgente</span> <span class="chip chip--aviso">Proximo</span> <span class="chip chip--ok">En plazo</span>. Tocando una, vas a la deuda.</li>
-        <li><b>Accesos rapidos</b>: atajos a Disponibilidades, Efectivo Central, Deudas, Pagos, Movimientos, Proveedores y <b>Compromisos especiales</b>, que solo se abre desde acá.</li>
+        <li><b>Saldo caja fuerte</b>: el efectivo disponible hoy. No cambia con los filtros de abajo.</li>
+        <li><b>Accesos rápidos</b>: Disponibilidades, Efectivo Central, Deudas, Pagos, Movimientos, <b>Compromisos especiales</b>, Efectivo y Proveedores.</li>
+        <li><b>Ingresos y egresos de caja fuerte</b>: el libro, movimiento por movimiento, con sucursal, concepto, rubro, proveedor, ingresos, egresos y <b>saldo acumulado</b>, y los totales de ingresos, egresos y neto. Lo filtrás por fechas y por una o varias sucursales. Para cargar o anular un movimiento seguís yendo a <a href="#caja-fuerte">Efectivo central</a>.</li>
       </ul>
     </section>
 
@@ -208,7 +227,7 @@
       <ul>
         <li>Al cargarle una factura, desde Tesorería o desde la caja, la deuda nace <span class="chip chip--ok">Pagada</span>, sin mover plata del banco ni de la caja fuerte. En el detalle dice «Pagada (sin movimiento)».</li>
         <li>Esas cancelaciones no aparecen en <b>Pagos</b>, salvo que elijas el medio «Proveedor interno (sin pago)» en el filtro.</li>
-        <li>Si el proveedor interno tiene asignado un local propio, lo que les factura a los locales de su misma empresa cuenta además como <b>venta de ese local</b>, sin efectivo. En el Inicio, «Ventas base» lo aclara: «Incluye $ … de ventas internas a locales propios, sin efectivo».</li>
+        <li>Si el proveedor interno tiene asignado un local propio, lo que les factura a los locales de su misma empresa cuenta además como <b>venta de ese local</b>, sin efectivo. Mirando ese local solo, figura como venta; mirando la empresa entera, Devengado la quita de ventas y de gastos para no contarla dos veces.</li>
       </ul>
       <div class="nota nota--gris"><span class="nota__titulo">Recordá</span><p>Qué proveedor es interno y cuál es su local propio lo define <b>sistemas</b>: no hay una pantalla para marcarlo. Si un proveedor tendría que serlo, pedilo.</p></div>
     </section>
@@ -260,7 +279,7 @@
       </ul>
       <div class="nota nota--gris"><span class="nota__titulo">Las que vienen de la caja</span><p>El cajero no carga vencimiento, así que vencen el mismo día de la factura: al día siguiente ya figuran «VENCIDA» y entran en «Critico». Si el proveedor da otro plazo, editá la fecha de vencimiento.</p></div>
       <h3>Compromisos especiales</h3>
-      <p>Para impuestos, cuotas de un plan de pago, embargos, adelantos y sueldos extraordinarios. Es una ficha que se le agrega a una deuda, con su sustento (VEP, expediente, acta) y, si hace falta, una <b>autorización previa</b>. Se abren desde <b>Inicio → Accesos rapidos → Compromisos especiales</b>.</p>
+      <p>Para impuestos, cuotas de un plan de pago, embargos, adelantos y sueldos extraordinarios. Es una ficha que se le agrega a una deuda, con su sustento (VEP, expediente, acta) y, si hace falta, una <b>autorización previa</b>. Se abren desde <b>Tesorería → Accesos rápidos → Compromisos especiales</b>.</p>
       <ul>
         <li>El monto del compromiso tiene que ser igual al de la deuda. Cada deuda admite uno solo.</li>
         <li>Si requiere autorización, la deuda no se puede pagar hasta que alguien toque <span class="boton boton--borde">Autorizar</span> y la apruebe. Los adelantos y los sueldos extraordinarios siempre la requieren.</li>
@@ -367,7 +386,7 @@
 
     <section id="caja-fuerte">
       <h2><span class="n">9</span>Caja fuerte</h2>
-      <p>Es el efectivo que maneja la administración. En el menú se llama <b>Reportes → Efectivo central</b>, y la pantalla, «Libro de Efectivo Central»; en el Inicio figura como «Caja fuerte general». <b>Hay una por empresa.</b></p>
+      <p>Es el efectivo que maneja la administración. En el menú se llama <b>Reportes → Efectivo central</b>, y la pantalla, «Libro de Efectivo Central»; en el Inicio figura como «Caja fuerte». <b>Hay una por empresa.</b></p>
       <div class="tabla-scroll">
         <table>
           <thead><tr><th>Movimiento</th><th>Suma o resta</th><th>Cómo entra</th></tr></thead>
@@ -527,7 +546,7 @@
       <div class="dia">
         <div><time>09:00</time><div><p>Entrás a <b>Caja → Validaciones</b>: hay tres cajas de ayer. Contás el efectivo del Local Centro, coincide con lo declarado y tocás <span class="boton">Validar</span>. Entra a la caja fuerte.</p></div></div>
         <div><time>09:20</time><div><p>La caja del Local Norte declaró <span class="cifra">$ 8.000,00</span> más de lo que te entregaron. La rechazás con el motivo; vuelve abierta a la cajera.</p></div></div>
-        <div><time>10:00</time><div><p>En el <b>Inicio</b>, «Vencimientos» muestra dos facturas de Distribuidora Ejemplo en <span class="chip chip--peligro">Urgente</span>. Las pagás con <b>Pagar por proveedor</b>, por transferencia.</p></div></div>
+        <div><time>10:00</time><div><p>En <b>Deudas</b>, los vencimientos muestran dos facturas de Distribuidora Ejemplo en <span class="chip chip--peligro">Urgente</span>. Las pagás con <b>Pagar por proveedor</b>, por transferencia.</p></div></div>
         <div><time>11:30</time><div><p>Llega la factura del alquiler del Local Centro. No pasa por la caja: la cargás en <b>Deudas → Nuevo</b>, con su vencimiento y el mes al que corresponde.</p></div></div>
         <div><time>12:00</time><div><p>Mirás el resumen del banco y cargás en <b>Bancos</b> la comisión del mes, con rubro, sucursal y período.</p></div></div>
         <div><time>15:00</time><div><p>Depositás <span class="cifra">$ 1.500.000,00</span>: «Depósito en Banco» en Efectivo central y el crédito en Bancos.</p></div></div>
