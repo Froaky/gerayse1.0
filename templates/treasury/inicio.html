@@ -1,0 +1,53 @@
+{% extends "treasury/layout.html" %}
+{% load treasury_tags %}
+{% block title %}Disponibilidades a la fecha | Gerayse{% endblock %}
+{% block content %}
+  <style>
+    .disp-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+    .disp-grid .summary { padding: 18px; gap: 8px; }
+    .disp-grid .summary strong { font-size: 1.5rem; }
+    .summary--destacado { background: var(--accent-soft); border-color: var(--accent); }
+  </style>
+  <section class="hero">
+    <div class="card">
+      <div class="row">
+        <div>
+          <h1>Disponibilidades a la fecha</h1>
+          <p class="muted">
+            Saldos al {{ hoy|date:"d/m/Y" }} de las empresas seleccionadas.
+            Se actualizan cada vez que ingresa o recarga la pantalla.
+          </p>
+        </div>
+      </div>
+      <div class="disp-grid mt-16">
+        <div class="summary">
+          <span class="muted">Caja fuerte</span>
+          <strong>{{ snapshot.central_cash_shown|money }}</strong>
+          <small class="muted">Efectivo en caja fuerte</small>
+        </div>
+        {% if snapshot.central_cash_uncovered %}
+          <div class="summary">
+            <span class="muted">Efectivo erogado descubierto</span>
+            <strong>{{ snapshot.central_cash_uncovered|money }}</strong>
+            <small class="muted">Efectivo gastado por encima del saldo de caja fuerte</small>
+          </div>
+        {% endif %}
+        <div class="summary">
+          <span class="muted">Banco</span>
+          <strong>{{ snapshot.total_bank_balance|money }}</strong>
+          <small class="muted">Saldo de las cuentas bancarias</small>
+        </div>
+        <div class="summary summary--destacado">
+          <span class="muted">Total de disponibilidades</span>
+          <strong>{{ snapshot.total_consolidated|money }}</strong>
+          <small class="muted">Caja fuerte + banco{% if snapshot.central_cash_uncovered %} − efectivo descubierto{% endif %}</small>
+        </div>
+        <div class="summary">
+          <span class="muted">Pendiente de acreditación</span>
+          <strong>{{ snapshot.pending_accreditation_total|money }}</strong>
+          <small class="muted">Ventas con tarjeta del mes en curso menos lo acreditado en banco</small>
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

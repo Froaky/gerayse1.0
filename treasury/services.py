@@ -2916,6 +2916,23 @@ def _central_cash_balance_until(*, reference_date: date, sucursal=None, empresa_
     return (sums["ingresos"] or Decimal("0.00")) - (sums["egresos"] or Decimal("0.00"))
 
 
+def separar_descubierto_de_caja_fuerte(saldo: Decimal) -> tuple[Decimal, Decimal]:
+    """Como se MUESTRA un saldo de caja fuerte: (saldo a mostrar, descubierto).
+
+    Pedido de la administracion (15/12/2026): la caja fuerte no se muestra en
+    negativo. Cuando una empresa gasto mas efectivo del que tenia es porque la
+    otra se lo presto, asi que se lee "caja fuerte 0" y al lado el "efectivo
+    erogado descubierto" con el importe en negativo.
+
+    Es solo presentacion. El saldo real sigue siendo el negativo: de ahi salen
+    el saldo inicial del mes siguiente, el cierre mensual y el total de
+    disponibilidades. Por eso esta funcion no se usa para calcular nada.
+    """
+    if saldo < 0:
+        return Decimal("0.00"), saldo
+    return saldo, Decimal("0.00")
+
+
 def _collapse_economic_items_by_group(items: list, *, sales_total: Decimal) -> list:
     """Junta en una sola fila los rubros que comparten grupo de lectura.
 
@@ -3404,6 +3421,9 @@ def build_economic_period_snapshot(*, date_from: date, date_to: date, sucursal=N
         "expense_total": expense_total,
         "economic_result": economic_result,
         "margin_pct": margin_pct,
+        # Cuanto de las ventas se va en gastos: complemento del margen, para la
+        # barra de la lectura gerencial (gastos + margen = 100).
+        "expense_pct": (Decimal("100.00") - margin_pct) if sales_total > 0 else Decimal("0.00"),
         "items": items,
         "rubro_items": rubro_items,
         "objective_total": objective_total,
@@ -3964,6 +3984,13 @@ def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=
 
     pending_debt_total = pending_payables.aggregate(total=Sum("saldo_pendiente"))["total"] or Decimal("0.00")
 
+    # Por sucursal el numero no es un saldo sino el neto de lo imputado al
+    # local, y que de negativo es normal: ahi no hay descubierto que separar.
+    if sucursal is None:
+        central_cash_shown, central_cash_uncovered = separar_descubierto_de_caja_fuerte(central_cash_total)
+    else:
+        central_cash_shown, central_cash_uncovered = central_cash_total, Decimal("0.00")
+
     return {
         "date_from": date_from,
         "date_to": date_to,
@@ -3984,6 +4011,11 @@ def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=
         "bank_balances": bank_balances,
         "total_bank_balance": total_bank_balance,
         "central_cash_total": central_cash_total,
+        # Lo que se muestra: nunca negativo, con el descubierto aparte (<= 0).
+        # `central_cash_shown + central_cash_uncovered == central_cash_total`.
+        "central_cash_shown": central_cash_shown,
+        "central_cash_uncovered": central_cash_uncovered,
+        # El total sigue saliendo del saldo real: el descubierto resta.
         "total_consolidated": central_cash_total + total_bank_balance,
         "digital_sales_total": digital_sales_total,
         "accredited_net": accredited_net,

@@ -117,6 +117,9 @@ AYUDA_POR_PANTALLA = {
     # Tesorería.
     "treasury:index": _tesoreria("inicio"),
     "treasury:dashboard": _tesoreria("inicio"),
+    "treasury:inicio": _tesoreria("inicio"),
+    "treasury:gerencial": _tesoreria("inicio"),
+    "treasury:analisis": _tesoreria("inicio"),
     "treasury:economic_rubro_detail": _tesoreria("inicio"),
     "treasury:economic_rubro_change": _tesoreria("inicio"),
     "treasury:economic_grupo_detail": _tesoreria("inicio"),

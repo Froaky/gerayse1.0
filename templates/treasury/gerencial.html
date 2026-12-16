@@ -1,0 +1,204 @@
+{% extends "treasury/layout.html" %}
+{% load treasury_tags %}
+{% block title %}{% if vista == "percibido" %}Percibido (Situación financiera){% else %}Devengado (Rentabilidad){% endif %} | Gerayse{% endblock %}
+{% block content %}
+  <style>
+    .gerencial-tabs { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .gerencial-tab {
+      display: grid; gap: 4px; padding: 14px 18px; border-radius: 8px;
+      border: 1px solid var(--line); background: var(--panel); color: var(--text);
+    }
+    .gerencial-tab strong { font-size: 1.05rem; letter-spacing: 0.02em; }
+    .gerencial-tab strong small { font-weight: 600; font-size: 0.82rem; }
+    .gerencial-tab span { color: var(--muted); font-size: 0.86rem; }
+    .gerencial-tab:hover { border-color: var(--accent); }
+    .gerencial-tab.is-active { background: var(--accent-soft); border-color: var(--accent); }
+    .kpi-grid { display: grid; gap: 14px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .kpi-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .kpi-grid .summary { padding: 16px; gap: 6px; align-content: start; }
+    .kpi-grid .summary strong { font-size: 1.35rem; }
+    .summary--destacado { background: var(--accent-soft); border-color: var(--accent); }
+    .kpi-link { font-size: 0.82rem; font-weight: 600; color: var(--accent); margin-top: 4px; }
+    a.summary { color: var(--text); }
+    .kpi-bloque { display: grid; gap: 12px; grid-template-columns: 190px minmax(0, 1fr); align-items: center; }
+    .kpi-bloque + .kpi-bloque { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .kpi-bloque__titulo strong { display: block; font-size: 1rem; letter-spacing: 0.04em; }
+    .kpi-bloque__titulo span { color: var(--muted); font-size: 0.84rem; }
+    .margen-barra { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line); }
+    .margen-barra__gastos { background: var(--muted); }
+    .margen-barra__margen { background: var(--accent); }
+    @media (max-width: 1000px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-bloque { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .gerencial-tabs, .kpi-grid, .kpi-grid--3 { grid-template-columns: 1fr; }
+    }
+  </style>
+
+  <section class="hero">
+    <div class="gerencial-tabs">
+      <a class="gerencial-tab {% if vista == 'devengado' %}is-active{% endif %}" href="{% url 'treasury:gerencial' %}?vista=devengado&{{ periodo_qs }}">
+        <strong>DEVENGADO <small>(RENTABILIDAD)</small></strong>
+        <span>Resultado económico por período</span>
+      </a>
+      <a class="gerencial-tab {% if vista == 'percibido' %}is-active{% endif %}" href="{% url 'treasury:gerencial' %}?vista=percibido&{{ periodo_qs }}">
+        <strong>PERCIBIDO <small>(SITUACIÓN FINANCIERA)</small></strong>
+        <span>Flujo real de fondos (caja y banco)</span>
+      </a>
+    </div>
+    <div class="card">
+      <form method="get" class="stack">
+        <input type="hidden" name="vista" value="{{ vista }}">
+        <div class="summary-grid">
+          {% for field in filter_form %}
+            <div class="field">
+              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+              {{ field }}
+            </div>
+          {% endfor %}
+        </div>
+        <div class="row">
+          <span class="muted">
+            Período {{ date_from|date:"d/m/Y" }} a {{ date_to|date:"d/m/Y" }}.
+            {% if selected_sucursal %}Sucursal {{ selected_sucursal.nombre }}.{% else %}Todas las sucursales.{% endif %}
+          </span>
+          <button class="button" type="submit">Aplicar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  {% if vista == "devengado" %}
+    <section class="card">
+      <div class="row">
+        <div>
+          <h2>Devengado (Rentabilidad)</h2>
+          <p class="muted">Ventas y gastos que corresponden al período, estén pagados o no.</p>
+        </div>
+        <span class="badge badge-info">{{ economic_snapshot.period_from|date:"m/Y" }} a {{ economic_snapshot.period_to|date:"m/Y" }}</span>
+      </div>
+      <div class="kpi-grid mt-16">
+        <div class="summary">
+          <span class="muted">Ventas del período</span>
+          <strong>{{ economic_snapshot.sales_total|money }}</strong>
+          <small class="muted">
+            Todas las ventas, por cualquier medio de cobro{% if economic_snapshot.internal_sales_total %}.
+            Incluye {{ economic_snapshot.internal_sales_total|money }} de ventas internas entre locales propios{% endif %}
+          </small>
+        </div>
+        <a class="summary" href="{{ analisis_url }}#devengado">
+          <span class="muted">Gastos del período</span>
+          <strong>{{ economic_snapshot.expense_total|money }}</strong>
+          <small class="muted">Caja, Tesorería, banco y facturas del período, pagadas o pendientes</small>
+          <span class="kpi-link">Ver composición →</span>
+        </a>
+        <a class="summary" href="{{ analisis_url }}#devengado">
+          <span class="muted">Deuda pendiente sin pagar</span>
+          <strong>{{ economic_snapshot.debt_pending_total|money }}</strong>
+          <small class="muted">Informativo: ya está incluida en los gastos del período</small>
+          <span class="kpi-link">Ver composición →</span>
+        </a>
+        <a class="summary summary--destacado" href="{{ analisis_url }}#devengado">
+          <span class="muted">Margen estimado</span>
+          <strong>{{ economic_snapshot.economic_result|money }}</strong>
+          <strong>{{ economic_snapshot.margin_pct }} %</strong>
+          <small class="muted">Ventas menos gastos del período, sobre las ventas</small>
+          <span class="kpi-link">Ver composición →</span>
+        </a>
+      </div>
+      {% if economic_snapshot.sales_total %}
+        <div class="row mt-16">
+          <small class="muted">Gastos: {{ economic_snapshot.expense_pct }} %</small>
+          <small class="muted">Rentabilidad: {{ economic_snapshot.margin_pct }} %</small>
+        </div>
+        <div class="margen-barra mt-8" aria-hidden="true">
+          <div class="margen-barra__gastos" style="width: {{ barra_gastos }}%"></div>
+          <div class="margen-barra__margen" style="width: {{ barra_margen }}%"></div>
+        </div>
+      {% endif %}
+      {% if economic_snapshot.treasury_unmapped_expenses_count %}
+        <p class="muted mt-16">
+          Hay {{ economic_snapshot.treasury_unmapped_expenses_count }} egreso{{ economic_snapshot.treasury_unmapped_expenses_count|pluralize }}
+          de Tesorería sin imputar por {{ economic_snapshot.treasury_unmapped_expenses_total|money }}.
+          No se suma{{ economic_snapshot.treasury_unmapped_expenses_count|pluralize:"n" }} a los gastos hasta tener sucursal, rubro y período.
+        </p>
+      {% endif %}
+      <div class="mt-16">
+        <a class="button-secondary" href="{{ analisis_url }}#devengado">Ver análisis completo por rubro</a>
+      </div>
+    </section>
+  {% else %}
+    <section class="card">
+      <div class="row">
+        <div>
+          <h2>Percibido (Situación financiera)</h2>
+          <p class="muted">Movimiento neto del período. No son los saldos acumulados de Disponibilidades.</p>
+        </div>
+        <span class="badge badge-info">{{ date_from|date:"d/m/Y" }} a {{ date_to|date:"d/m/Y" }}</span>
+      </div>
+      <div class="kpi-bloque mt-16">
+        <div class="kpi-bloque__titulo">
+          <strong>EFECTIVO</strong>
+          <span>Cajas de las sucursales</span>
+        </div>
+        <div class="kpi-grid kpi-grid--3">
+          <div class="summary">
+            <span class="muted">Caja ingresos</span>
+            <strong>{{ snapshot.cash_income|money }}</strong>
+            <small class="muted">Ingresos en efectivo del período</small>
+          </div>
+          <a class="summary" href="{{ egresos_efectivo_url }}">
+            <span class="muted">Caja egresos</span>
+            <strong>{{ snapshot.cash_expense|money }}</strong>
+            <small class="muted">Egresos en efectivo del período</small>
+            <span class="kpi-link">Ver composición →</span>
+          </a>
+          <div class="summary summary--destacado">
+            <span class="muted">Caja neto</span>
+            <strong>{{ snapshot.cash_net|money }}</strong>
+            <small class="muted">Ingresos menos egresos</small>
+          </div>
+        </div>
+      </div>
+      <div class="kpi-bloque">
+        <div class="kpi-bloque__titulo">
+          <strong>BANCO</strong>
+          <span>Movimientos bancarios</span>
+        </div>
+        <div class="kpi-grid kpi-grid--3">
+          {% if snapshot.show_bank_credit_cards %}
+            <a class="summary" href="{{ banco_creditos_url }}">
+              <span class="muted">Créditos</span>
+              <strong>{{ snapshot.bank_credits|money }}</strong>
+              <small class="muted">Ingresos bancarios del período</small>
+              <span class="kpi-link">Ver composición →</span>
+            </a>
+          {% endif %}
+          <a class="summary" href="{{ banco_debitos_url }}">
+            <span class="muted">Débitos</span>
+            <strong>{{ snapshot.bank_debits|money }}</strong>
+            <small class="muted">Egresos bancarios del período</small>
+            <span class="kpi-link">Ver composición →</span>
+          </a>
+          {% if snapshot.show_bank_credit_cards %}
+            <a class="summary summary--destacado" href="{{ banco_url }}">
+              <span class="muted">Banco neto</span>
+              <strong>{{ snapshot.bank_net|money }}</strong>
+              <small class="muted">Créditos menos débitos</small>
+              <span class="kpi-link">Ver composición →</span>
+            </a>
+          {% endif %}
+        </div>
+      </div>
+      {% if not snapshot.show_bank_credit_cards %}
+        <p class="muted mt-16">
+          Los créditos bancarios no se separan por sucursal: Créditos y Banco neto se muestran al consultar todas las sucursales.
+        </p>
+      {% endif %}
+      <div class="mt-16">
+        <a class="button-secondary" href="{{ analisis_url }}#percibido">Ver análisis completo</a>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

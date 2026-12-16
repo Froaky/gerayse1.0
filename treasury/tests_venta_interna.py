@@ -266,7 +266,7 @@ class VentaInternaEnPantallaTests(VentaInternaBase):
         session["empresa_ids"] = [self.empresa.pk]
         session.save()
         return self.client.get(
-            reverse("treasury:dashboard"),
+            reverse("treasury:analisis"),
             {
                 "sucursal": sucursal.pk,
                 "fecha_desde": self.desde.isoformat(),

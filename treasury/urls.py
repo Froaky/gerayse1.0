@@ -6,6 +6,9 @@ app_name = "treasury"
 
 urlpatterns = [
     path("", views.index, name="index"),
+    path("inicio/", views.inicio, name="inicio"),
+    path("gerencial/", views.gerencial, name="gerencial"),
+    path("analisis/", views.analisis, name="analisis"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("economica/rubros/<int:rubro_id>/", views.economic_rubro_detail, name="economic_rubro_detail"),
     path(

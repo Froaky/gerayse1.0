@@ -1,95 +1,34 @@
 {% extends "treasury/layout.html" %}
 {% load treasury_tags %}
-{% load l10n %}
-{% block title %}Dashboard de Tesorería | Gerayse{% endblock %}
+{% block title %}Tesorería | Gerayse{% endblock %}
 {% block content %}
+  <style>
+    .saldo-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); max-width: 720px; }
+    .saldo-grid .summary { padding: 18px; gap: 8px; }
+    .saldo-grid .summary strong { font-size: 1.7rem; }
+    .summary--destacado { background: var(--accent-soft); border-color: var(--accent); }
+  </style>
   <section class="hero">
     <div class="card">
       <div class="row">
         <div>
-          <h1>Dashboard financiero</h1>
-          <p class="muted">
-            Situación consolidada de caja, tesorería y banco.
-            {% if selected_sucursal %}Sucursal {{ selected_sucursal.nombre }}.{% else %}Vista general.{% endif %}
-            Corte al {{ snapshot.reference_date|date:"d/m/Y" }}.
-          </p>
-        </div>
-        <div class="list-actions">
-          <a class="button {% if not selected_sucursal %}button-primary{% else %}button-secondary{% endif %}" href="{% url 'treasury:dashboard' %}">Consolidado</a>
-          {% for suc in sucursales %}
-            <a class="button {% if selected_sucursal.pk == suc.pk %}button-primary{% else %}button-secondary{% endif %}" href="{% url 'treasury:dashboard' %}?sucursal={{ suc.pk|unlocalize }}&fecha_desde={{ snapshot.date_from|date:'Y-m-d' }}&fecha_hasta={{ snapshot.date_to|date:'Y-m-d' }}">{{ suc.codigo }}</a>
-          {% endfor %}
-          <a class="button-secondary" href="{{ cashops_dashboard_url }}">Operacion de Caja</a>
+          <h1>Tesorería</h1>
+          <p class="muted">Efectivo administrado por Tesorería al {{ hoy|date:"d/m/Y" }}.</p>
         </div>
       </div>
-      <form method="get" class="stack mt-16">
-        <div class="summary-grid">
-          {% for field in filter_form %}
-            <div class="field">
-              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field }}
-            </div>
-          {% endfor %}
+      <div class="saldo-grid mt-16">
+        <div class="summary summary--destacado">
+          <span class="muted">Saldo caja fuerte</span>
+          <strong>{{ saldo_caja_fuerte|money }}</strong>
+          <small class="muted">Disponibilidad de efectivo al momento de la consulta</small>
         </div>
-        <div class="row">
-          <span class="muted">Periodo {{ snapshot.date_from|date:"d/m/Y" }} a {{ snapshot.date_to|date:"d/m/Y" }}.</span>
-          <button class="button" type="submit">Aplicar periodo</button>
-        </div>
-      </form>
-    </div>
-    <div class="summary-grid">
-      <div class="summary">
-        <span class="muted">Caja fuerte general</span>
-        <strong>{{ snapshot.central_cash_total|money }}</strong>
-        <small class="muted">Saldo de efectivo al cierre del periodo</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Banco</span>
-        <strong>{{ snapshot.total_bank_balance|money }}</strong>
-        <small class="muted">Saldo bancario acumulado al {{ snapshot.reference_date|date:"d/m/Y" }}</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Total consolidado</span>
-        <strong>{{ snapshot.total_consolidated|money }}</strong>
-        <small class="muted">Caja fuerte general + banco</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Pendiente de acreditación</span>
-        <strong>{{ snapshot.pending_accreditation_total|money }}</strong>
-        <small class="muted">Créditos de acreditación bancaria menos ventas tarjeta del período</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Deuda pendiente (acumulada)</span>
-        <strong>{{ snapshot.pending_total|money }}</strong>
-        <small class="muted">
-          {{ snapshot.pending_count }} compromiso{{ snapshot.pending_count|pluralize }} sin pagar.
-          Es lo que falta pagar de TODA la historia, no solo del período.
-        </small>
-      </div>
-      {% if not snapshot.sucursal %}
-      <div class="summary">
-        <span class="muted">Banco menos deuda pendiente</span>
-        <strong>{{ snapshot.debt_vs_bank_difference|money }}</strong>
-        <small class="muted">
-          {% if snapshot.debt_vs_bank_covered %}El banco cubre la deuda pendiente{% else %}El banco no alcanza para cubrir la deuda pendiente{% endif %}
-          al {{ snapshot.reference_date|date:"d/m/Y" }}. Solo saldo bancario real; no incluye caja fuerte ni acreditaciones por cobrar.
-        </small>
-      </div>
-      {% endif %}
-      <div class="summary">
-        <span class="muted">Critico (menos de 4 dias)</span>
-        <strong>{{ snapshot.red_total|money }}</strong>
-        <small class="muted">{{ snapshot.red_count }} compromiso{{ snapshot.red_count|pluralize }}</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Proximo (4 a 7 dias)</span>
-        <strong>{{ snapshot.yellow_total|money }}</strong>
-        <small class="muted">{{ snapshot.yellow_count }} compromiso{{ snapshot.yellow_count|pluralize }}</small>
-      </div>
-      <div class="summary">
-        <span class="muted">En plazo (8 dias o mas)</span>
-        <strong>{{ snapshot.green_total|money }}</strong>
-        <small class="muted">{{ snapshot.green_count }} compromiso{{ snapshot.green_count|pluralize }}</small>
+        {% if descubierto %}
+          <div class="summary">
+            <span class="muted">Efectivo erogado descubierto</span>
+            <strong>{{ descubierto|money }}</strong>
+            <small class="muted">Efectivo gastado por encima del saldo de caja fuerte</small>
+          </div>
+        {% endif %}
       </div>
     </div>
   </section>
@@ -97,380 +36,17 @@
   <section class="card">
     <div class="row">
       <div>
-        <h2>Situación financiera por período</h2>
-        <p class="muted">Ingresos y egresos reales de caja y banco para el alcance seleccionado.</p>
-      </div>
-      <span class="badge badge-info">Referencia {{ snapshot.reference_date|date:"d/m/Y" }}</span>
-    </div>
-    <div class="summary-grid mt-16">
-      <div class="summary">
-        <span class="muted">Caja ingresos</span>
-        <strong>{{ snapshot.cash_income|money }}</strong>
-        <small class="muted">Solo movimientos fisicos de caja</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Caja egresos</span>
-        <strong>{{ snapshot.cash_expense|money }}</strong>
-        <small class="muted">Egresos operativos y movimientos que impactan saldo</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Caja neto</span>
-        <strong>{{ snapshot.cash_net|money }}</strong>
-        <small class="muted">Período seleccionado</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Salidas caja fuerte</span>
-        <strong>{{ snapshot.central_cash_expense_period|money }}</strong>
-        <small class="muted">Incluye pagos, depositos, ajustes y gastos</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Gastos caja fuerte</span>
-        <strong>{{ snapshot.central_cash_admin_expense_period|money }}</strong>
-        <small class="muted">Solo egresos administrativos de tesoreria</small>
-      </div>
-      {% if snapshot.show_bank_credit_cards %}
-        <div class="summary">
-          <span class="muted">Banco creditos</span>
-          <strong>{{ snapshot.bank_credits|money }}</strong>
-          <small class="muted">Ingresos bancarios del periodo</small>
-        </div>
-      {% endif %}
-      <div class="summary">
-        <span class="muted">Banco debitos</span>
-        <strong>{{ snapshot.bank_debits|money }}</strong>
-        <small class="muted">Egresos bancarios del periodo</small>
-      </div>
-      {% if snapshot.show_bank_credit_cards %}
-        <div class="summary">
-          <span class="muted">Banco neto</span>
-          <strong>{{ snapshot.bank_net|money }}</strong>
-          <small class="muted">Período seleccionado</small>
-        </div>
-      {% endif %}
-    </div>
-  </section>
-
-  <section class="card">
-    <div class="row">
-      <div>
-        <h2>Situación económica y rentabilidad</h2>
-        <p class="muted">Lectura por ventas, gasto operativo y deuda imputada al periodo economico.</p>
-      </div>
-      <span class="badge badge-info">{{ economic_snapshot.period_from|date:"m/Y" }} a {{ economic_snapshot.period_to|date:"m/Y" }}</span>
-    </div>
-    <div class="summary-grid mt-16">
-      <div class="summary">
-        <span class="muted">Ventas base</span>
-        <strong>{{ economic_snapshot.sales_total|money }}</strong>
-        <small class="muted">
-          Ventas caja y digitales del periodo{% if economic_snapshot.internal_sales_total %}.
-          Incluye {{ economic_snapshot.internal_sales_total|money }} de ventas internas a locales propios, sin efectivo{% endif %}
-        </small>
-      </div>
-      <div class="summary">
-        <span class="muted">Gasto caja</span>
-        <strong>{{ economic_snapshot.cash_expense_total|money }}</strong>
-        <small class="muted">Egresos operativos cargados por rubro</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Gasto tesoreria</span>
-        <strong>{{ economic_snapshot.treasury_expense_total|money }}</strong>
-        <small class="muted">Egresos administrativos imputados por rubro y sucursal</small>
-      </div>
-      {% if economic_snapshot.treasury_unmapped_expenses_count %}
-        <div class="summary">
-          <span class="muted">Gasto sin imputar</span>
-          <strong>{{ economic_snapshot.treasury_unmapped_expenses_total|money }}</strong>
-          <small class="muted">{{ economic_snapshot.treasury_unmapped_expenses_count }} egreso{{ economic_snapshot.treasury_unmapped_expenses_count|pluralize }} sin sucursal, rubro o periodo</small>
-        </div>
-      {% endif %}
-      <div class="summary">
-        <span class="muted">Gasto en deuda del periodo</span>
-        <strong>{{ economic_snapshot.debt_period_total|money }}</strong>
-        <small class="muted">
-          Facturas imputadas al periodo por su importe TOTAL, incluidas las ya pagadas.
-          Es lo que costo, no lo que falta pagar.
-        </small>
-      </div>
-      <div class="summary">
-        <span class="muted">De eso, falta pagar</span>
-        <strong>{{ economic_snapshot.debt_pending_total|money }}</strong>
-        <small class="muted">Saldo sin cancelar de esas mismas facturas del periodo</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Resultado economico</span>
-        <strong>{{ economic_snapshot.economic_result|money }}</strong>
-        <small class="muted">Ventas menos gasto caja, tesoreria y deuda del periodo</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Margen estimado</span>
-        <strong>{{ economic_snapshot.margin_pct }}%</strong>
-        <small class="muted">Sobre la base de ventas del periodo</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Objetivo parametrizado</span>
-        <strong>{{ economic_snapshot.objective_total|money }}</strong>
-        <small class="muted">{{ economic_snapshot.objective_items_count }} rubro{{ economic_snapshot.objective_items_count|pluralize }} con objetivo vigente</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Real comparado</span>
-        <strong>{{ economic_snapshot.objective_scope_real_total|money }}</strong>
-        <small class="muted">{{ economic_snapshot.real_scope_ratio }}% sobre ventas con objetivo</small>
-      </div>
-      <div class="summary">
-        <span class="muted">Desvio vs objetivo</span>
-        <strong>{{ economic_snapshot.deviation_total|money }}</strong>
-        <small class="muted">{{ economic_snapshot.objective_scope_ratio }}% objetivo sobre ventas cubiertas</small>
+        <h2>Accesos rápidos</h2>
+        <p class="muted">Gestión de efectivo, bancos, deudas y pagos.</p>
       </div>
     </div>
-    {% if not economic_snapshot.branch_objectives_enabled %}
-      <p class="muted mt-16">En la vista consolidada solo se comparan objetivos globales. Los objetivos por sucursal se aplican al entrar a cada sucursal.</p>
-    {% endif %}
-    {% if economic_snapshot.rubros_without_objective %}
-      <p class="muted mt-16">Hay {{ economic_snapshot.rubros_without_objective }} rubro{{ economic_snapshot.rubros_without_objective|pluralize }} con actividad economica pero sin objetivo vigente.</p>
-    {% endif %}
-    {% if economic_snapshot.unmapped_payables_count %}
-      <p class="muted mt-16">
-        Hay {{ economic_snapshot.unmapped_payables_count }} deuda{{ economic_snapshot.unmapped_payables_count|pluralize }}
-        sin rubro operativo asociado por {{ economic_snapshot.unmapped_payables_total|money }}.
-        Se mantiene visible por compatibilidad legacy, pero queda fuera de la lectura economica consolidada y de la comparacion contra objetivo por rubro.
-      </p>
-    {% endif %}
-    {% if economic_snapshot.treasury_unmapped_expenses_count %}
-      <p class="muted mt-16">
-        Hay {{ economic_snapshot.treasury_unmapped_expenses_count }} egreso{{ economic_snapshot.treasury_unmapped_expenses_count|pluralize }}
-        de tesoreria pendiente{{ economic_snapshot.treasury_unmapped_expenses_count|pluralize }} de imputacion por {{ economic_snapshot.treasury_unmapped_expenses_total|money }}.
-        No se suma al gasto economico por rubro hasta tener sucursal, rubro y periodo; revisalo desde Caja fuerte con el filtro Imputacion pendiente.
-      </p>
-    {% endif %}
-    <div class="list mt-16">
-      {% for item in economic_snapshot.items %}
-        <div class="list-item">
-          <div class="row">
-            <div>
-              <strong>{{ item.rubro_nombre }}</strong>
-              {% if item.grupo %}
-                <div class="muted mt-8">{{ item.children_count }} rubro{{ item.children_count|pluralize }} agrupado{{ item.children_count|pluralize }}</div>
-              {% endif %}
-              <div class="muted mt-16">Ventas {{ item.sales_total|money }} - Gasto caja {{ item.cash_expense_total|money }} - Gasto tesoreria {{ item.treasury_expense_total|money }} - Deuda {{ item.debt_total|money }}</div>
-              {% if item.grupo %}
-                <div class="mt-16">
-                  <a class="button-secondary" href="{% url 'treasury:economic_grupo_detail' item.grupo.pk %}?fecha_desde={{ economic_snapshot.date_from|date:'Y-m-d' }}&fecha_hasta={{ economic_snapshot.date_to|date:'Y-m-d' }}{% if selected_sucursal %}&sucursal={{ selected_sucursal.pk|unlocalize }}{% endif %}">Ver desglose</a>
-                </div>
-              {% elif item.rubro %}
-                <div class="mt-16">
-                  <a class="button-secondary" href="{% url 'treasury:economic_rubro_detail' item.rubro.pk %}?fecha_desde={{ economic_snapshot.date_from|date:'Y-m-d' }}&fecha_hasta={{ economic_snapshot.date_to|date:'Y-m-d' }}{% if selected_sucursal %}&sucursal={{ selected_sucursal.pk|unlocalize }}{% endif %}">Ver composición</a>
-                </div>
-              {% endif %}
-            </div>
-            {% if item.has_objective %}
-              <span class="badge {% if item.deviation_amount <= 0 %}badge-success{% else %}badge-danger{% endif %}">{{ item.deviation_amount|money }}</span>
-            {% else %}
-              <span class="badge badge-muted">Sin objetivo</span>
-            {% endif %}
-          </div>
-          <div class="muted mt-16">
-            Real {{ item.total_expense|money }} ({{ item.expense_ratio_over_sales }}%)
-            {% if item.payables_count %} - {{ item.payables_count }} deuda{{ item.payables_count|pluralize }} imputada{{ item.payables_count|pluralize }}{% endif %}
-            {% if item.debt_pending %} - Pendiente {{ item.debt_pending|money }}{% endif %}
-          </div>
-          {% if item.grupo and item.has_objective and not item.objective_covers_all_children %}
-            <div class="muted mt-8">
-              El objetivo compara {{ item.objective_children_count }} de {{ item.children_count }} rubros del grupo:
-              los otros todavia no tienen porcentaje cargado.
-            </div>
-          {% endif %}
-        </div>
-      {% empty %}
-        <p class="muted">Todavia no hay rubros con ventas o gasto economico para este periodo.</p>
+    <div class="action-grid mt-16">
+      {% for section in sections %}
+        <a class="action-card" href="{{ section.href }}">
+          <span>{{ section.label }}</span>
+          <small>{{ section.description }}</small>
+        </a>
       {% endfor %}
-    </div>
-  </section>
-
-  <section class="grid layout-two dashboard-pair">
-    <div class="card">
-      <div class="row">
-        <div>
-          <h2>Acreditaciones y pendientes</h2>
-          <p class="muted">Lectura del período para ventas digitales registradas y movimientos bancarios de acreditación cargados en Tesorería.</p>
-        </div>
-        <span class="badge badge-warning">{{ snapshot.reference_date|date:"d/m/Y" }}</span>
-      </div>
-      <div class="summary-grid mt-16">
-        <div class="summary">
-          <span class="muted">Ventas tarjeta</span>
-          <strong>{{ snapshot.digital_sales_total|money }}</strong>
-          <small class="muted">Fuente actual: movimientos `VENTA_TARJETA`</small>
-        </div>
-        <div class="summary">
-          <span class="muted">Acreditado neto</span>
-          <strong>{{ snapshot.accredited_net|money }}</strong>
-          <small class="muted">Neto recibido en banco según movimientos de Tesorería</small>
-        </div>
-        <div class="summary">
-          <span class="muted">Descuentos</span>
-          <strong>{{ snapshot.accreditation_discounts|money }}</strong>
-          <small class="muted">Comisiones, IIBB y otros descuentos asociados si fueron informados</small>
-        </div>
-        <div class="summary">
-          <span class="muted">Acreditado bruto</span>
-          <strong>{{ snapshot.accredited_gross|money }}</strong>
-          <small class="muted">Neto mas descuentos informados</small>
-        </div>
-      </div>
-      <p class="muted mt-16">Pendiente de acreditación = ventas tarjeta del período menos acreditaciones bancarias registradas en Tesorería. Las acreditaciones se leen como fondo común consolidado; no se relacionan uno a uno con caja ni se prorratean por sucursal. Negativo indica que el banco acreditó más de lo vendido.</p>
-    </div>
-
-    <div class="card">
-      <div class="row">
-        <div>
-          <h2>Saldos bancarios</h2>
-          <p class="muted">Posicion acumulada por cuenta al cierre del periodo.</p>
-        </div>
-        <span class="badge">{{ snapshot.bank_balances|length }}</span>
-      </div>
-      <div class="list mt-16">
-        {% for item in snapshot.bank_balances %}
-          <div class="list-item">
-            <div class="row">
-              <div>
-                <strong>{{ item.account.nombre }}</strong>
-                <div class="muted mt-16">{{ item.account.banco }}{% if item.account.sucursal %} - {{ item.account.sucursal.nombre }}{% endif %}</div>
-                {% if item.initial_balance %}
-                  <div class="muted mt-8">Saldo inicial {{ item.initial_amount|money }} desde {{ item.initial_balance.fecha_referencia|date:"d/m/Y" }}</div>
-                {% endif %}
-              </div>
-              <span class="badge badge-info">{{ item.balance|money }}</span>
-            </div>
-          </div>
-        {% empty %}
-          <p class="muted">No hay cuentas bancarias activas para este alcance.</p>
-        {% endfor %}
-      </div>
-    </div>
-  </section>
-
-  <section class="grid layout-two dashboard-pair">
-    <div class="card">
-      <div class="row">
-        <div>
-          <h2>Vencimientos</h2>
-          <p class="muted">Deuda pendiente ordenada por urgencia.</p>
-        </div>
-        <span class="badge badge-danger">{{ snapshot.pending_count }}</span>
-      </div>
-      <div class="list mt-16">
-        {% for payable in all_pending_payables %}
-          <a class="list-item list-item--{{ payable.urgency_class }}" href="{% url 'treasury:cuentas_por_pagar_detail' payable.pk %}">
-            <div class="row">
-              <div>
-                <strong>{{ payable.proveedor.razon_social }}</strong>
-                <div class="muted mt-8">{{ payable.concepto }} · {{ payable.categoria.rubro_label }} · {{ payable.periodo_referencia|date:"m/Y" }}</div>
-              </div>
-              <span class="badge badge-{{ payable.urgency_class }}">{{ payable.urgency_label }}</span>
-            </div>
-            <div class="muted mt-8">Vence {{ payable.fecha_vencimiento|date:"d/m/Y" }} · Pendiente {{ payable.saldo_pendiente|money }}</div>
-          </a>
-        {% empty %}
-          <p class="muted">No hay deudas pendientes.</p>
-        {% endfor %}
-      </div>
-      <div class="mt-16">
-        <a href="{% url 'treasury:cuentas_por_pagar_list' %}?estado=PAGADA" class="badge badge-muted">Ver archivadas (pagadas) →</a>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="row">
-        <div>
-          <h2>Accesos rapidos</h2>
-          <p class="muted">Gestion de efectivo, bancos y reportes consolidados.</p>
-        </div>
-      </div>
-      <div class="action-grid mt-16">
-        <a class="action-card" href="{% url 'treasury:disponibilidades' %}">
-          <strong>Disponibilidades</strong>
-          <small>Reporte consolidado mensual</small>
-          <small>Efectivo + Bancos</small>
-        </a>
-        <a class="action-card" href="{% url 'treasury:central_cash_list' %}">
-          <span>Efectivo Central</span>
-          <small>Libro de caja boveda</small>
-          <small>Ingresos y egresos</small>
-        </a>
-        {% for section in sections %}
-          <a class="action-card" href="{{ section.href }}">
-            <span>{{ section.label }}</span>
-            <small>{{ section.description }}</small>
-            <small>{{ section.count }} registro{{ section.count|pluralize }}</small>
-          </a>
-        {% endfor %}
-      </div>
-    </div>
-  </section>
-
-  <section class="grid layout-two dashboard-pair">
-    <div class="card">
-      <div class="row">
-        <div>
-          <h2>Movimientos bancarios recientes</h2>
-          <p class="muted">Ultimos registros dentro del periodo filtrado.</p>
-        </div>
-        <span class="badge">{{ recent_movements|length }}</span>
-      </div>
-      <div class="list mt-16">
-        {% for m in recent_movements %}
-          <a class="list-item" href="{% url 'treasury:bank_movements_detail' m.pk %}">
-            <div class="row">
-              <div>
-                <strong>{{ m.concepto }}</strong>
-                <div class="muted mt-16">{{ m.cuenta_bancaria.nombre }}</div>
-              </div>
-              <span class="badge {% if m.tipo == 'CREDITO' %}badge-success{% else %}badge-danger{% endif %}">{{ m.monto|money }}</span>
-            </div>
-            <div class="muted mt-16">{{ m.fecha|date:"d/m/Y" }} - {{ m.get_tipo_display }} - {{ m.get_origen_display }}</div>
-          </a>
-        {% empty %}
-          <p class="muted">No hay movimientos bancarios recientes para este periodo.</p>
-        {% endfor %}
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="row">
-        <div>
-          <h2>Pagos y lotes recientes</h2>
-          <p class="muted">Ultimos egresos registrados y cierres POS informados dentro del periodo.</p>
-        </div>
-      </div>
-      <div class="list mt-16">
-        {% for payment in recent_payments %}
-          <a class="list-item" href="{% url 'treasury:pagos_detail' payment.pk %}">
-            <div class="row">
-              <div>
-                <strong>{{ payment.cuenta_por_pagar.proveedor.razon_social }}</strong>
-                <div class="muted mt-16">{{ payment.get_medio_pago_display }} - {{ payment.cuenta_por_pagar.concepto }}</div>
-              </div>
-              <span class="badge badge-success">{{ payment.monto|money }}</span>
-            </div>
-            <div class="muted mt-16">{{ payment.fecha_pago|date:"d/m/Y" }} - {% if payment.cuenta_bancaria %}{{ payment.cuenta_bancaria.nombre }}{% elif payment.mueve_fondos %}Efectivo central{% else %}Sin movimiento de fondos{% endif %}</div>
-          </a>
-        {% endfor %}
-        {% for b in recent_batches %}
-          <div class="list-item">
-            <div class="row">
-              <div>
-                <strong>{{ b.operador|default:"Lote" }} {{ b.terminal }}</strong>
-                <div class="muted mt-16">{{ b.cuenta_bancaria.nombre|default:"Sin cuenta" }}</div>
-              </div>
-              <span class="badge badge-info">{{ b.total_lote|money }}</span>
-            </div>
-            <div class="muted mt-16">{{ b.fecha_lote|date:"d/m/Y" }}</div>
-          </div>
-        {% empty %}
-          <p class="muted">No hay pagos ni lotes recientes para este periodo.</p>
-        {% endfor %}
-      </div>
     </div>
   </section>
 {% endblock %}

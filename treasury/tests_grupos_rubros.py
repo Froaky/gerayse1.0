@@ -257,7 +257,7 @@ class GrupoRubroVistasTests(GrupoRubroFixtureMixin, TestCase):
         self.periodo = {"fecha_desde": self.desde.isoformat(), "fecha_hasta": self.hasta.isoformat()}
 
     def test_el_dashboard_linkea_al_desglose_del_grupo_y_no_al_rubro_agrupado(self):
-        response = self.client.get(reverse("treasury:dashboard"), self.periodo)
+        response = self.client.get(reverse("treasury:analisis"), self.periodo)
 
         self.assertEqual(response.status_code, 200)
         contenido = response.content.decode()

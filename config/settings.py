@@ -189,7 +189,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'users.User'
 
 LOGIN_URL = 'users:login'
-LOGIN_REDIRECT_URL = 'cashops:dashboard'
+# Pasa por la raiz, que decide segun el permiso: la administracion entra a
+# Disponibilidades a la fecha (tesoreria) y el resto a la operacion de Caja.
+LOGIN_REDIRECT_URL = 'home'
 LOGOUT_REDIRECT_URL = 'users:login'
 
 MESSAGE_TAGS = {

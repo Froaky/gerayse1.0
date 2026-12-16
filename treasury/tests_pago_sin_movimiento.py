@@ -723,13 +723,11 @@ class PantallasTests(PagoSinMovimientoBase):
 
     def test_dashboard_no_cuenta_ni_lista_las_cancelaciones(self):
         response = self.client.get(
-            reverse("treasury:dashboard"),
+            reverse("treasury:analisis"),
             {"fecha_desde": PERIODO.isoformat(), "fecha_hasta": CORTE.isoformat()},
         )
 
         self.assertEqual(response.status_code, 200)
-        pagos = next(s for s in response.context["sections"] if s["label"] == "Pagos")
-        self.assertEqual(pagos["count"], 1)
         self.assertEqual([p.pk for p in response.context["recent_payments"]], [self.real.pk])
         self.assertNotContains(response, "Panaderia Propia SRL")
 

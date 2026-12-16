@@ -475,7 +475,9 @@
             <summary class="nav-drawer__summary">Menú</summary>
             <div class="nav-drawer__body">
           <div class="nav-primary">
-            <a class="chip" href="{% url 'treasury:dashboard' %}">Inicio</a>
+            <a class="chip" href="{% url 'treasury:inicio' %}">Inicio</a>
+            <a class="chip" href="{% url 'treasury:gerencial' %}">Devengado y Percibido</a>
+            <a class="chip" href="{% url 'treasury:dashboard' %}">Tesorería</a>
             <a class="chip" href="{% url 'treasury:cuentas_por_pagar_list' %}">Deudas</a>
             <a class="chip" href="{% url 'treasury:pagos_list' %}">Pagos</a>
             <a class="chip" href="{% url 'treasury:bank_movements_list' %}">Bancos</a>

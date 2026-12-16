@@ -3533,7 +3533,7 @@ class TreasuryViewTests(TreasuryTestCase):
         )
 
         response = self.client.get(
-            reverse("treasury:dashboard"),
+            reverse("treasury:analisis"),
             {
                 "sucursal": branch.pk,
                 "fecha_desde": timezone.localdate().isoformat(),
@@ -3542,8 +3542,8 @@ class TreasuryViewTests(TreasuryTestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Situación financiera por período")
-        self.assertContains(response, "Situación económica y rentabilidad")
+        self.assertContains(response, "Percibido (Situación financiera)")
+        self.assertContains(response, "Devengado (Rentabilidad)")
         self.assertFalse(response.context["snapshot"]["show_bank_credit_cards"])
         self.assertNotContains(response, "Banco creditos")
         self.assertNotContains(response, "Banco neto")
@@ -3561,7 +3561,8 @@ class TreasuryViewTests(TreasuryTestCase):
         self.assertContains(response, "Gasto sin imputar")
         self.assertContains(response, "Ventas menos gasto caja, tesoreria y deuda del periodo")
         self.assertContains(response, "Pendiente de acreditación")
-        self.assertContains(response, "Vence hoy")
+        # El listado de vencimientos vive solo en Deudas (pedido 12/2026).
+        self.assertNotContains(response, "Vence hoy")
         self.assertContains(response, "$ 120,00")
         self.assertContains(response, "$ 30,00")
         self.assertContains(response, "$ 150,00")
@@ -3619,7 +3620,7 @@ class TreasuryViewTests(TreasuryTestCase):
         )
 
         dashboard_response = self.client.get(
-            reverse("treasury:dashboard"),
+            reverse("treasury:analisis"),
             {
                 "sucursal": branch.pk,
                 "fecha_desde": "2026-05-01",
@@ -4309,7 +4310,7 @@ class EP10DebtVsBankCoverageTests(TreasuryTestCase):
         )
         self._register_pending_payable(Decimal("400.00"))
 
-        response = self.client.get(reverse("treasury:dashboard"))
+        response = self.client.get(reverse("treasury:analisis"))
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Banco menos deuda pendiente")
@@ -4323,7 +4324,7 @@ class EP10DebtVsBankCoverageTests(TreasuryTestCase):
         # La tarjeta es del consolidado: en la vista particular por sucursal el
         # banco por sucursal no incluye cuentas de empresa y el numero enganaria.
         branch_response = self.client.get(
-            reverse("treasury:dashboard"), {"sucursal": self.sucursal.pk}
+            reverse("treasury:analisis"), {"sucursal": self.sucursal.pk}
         )
         self.assertEqual(branch_response.status_code, 200)
         self.assertNotContains(branch_response, "Banco menos deuda pendiente")

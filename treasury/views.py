@@ -141,6 +141,7 @@ from .services import (
     register_supplier_payment_batch,
     register_transfer_payment,
     scope_central_cash_movements,
+    separar_descubierto_de_caja_fuerte,
     set_initial_bank_balance,
     toggle_bank_account,
     toggle_payable_category,
@@ -461,12 +462,12 @@ def _payment_item(payment: PagoTesoreria) -> dict:
 
 @login_required
 def index(request):
-    return redirect("treasury:dashboard")
+    return redirect("treasury:inicio")
 
 
-@login_required
-def dashboard(request):
-    _require_treasury_admin(request)
+def _filtro_de_periodo(request):
+    """Periodo y sucursal que eligio el usuario; por defecto, el mes en curso
+    hasta hoy y todas las sucursales. Devuelve (form, sucursal, desde, hasta)."""
     from cashops.models import Sucursal
 
     today = timezone.localdate()
@@ -484,69 +485,173 @@ def dashboard(request):
         sucursal = None
         date_from = first_day_of_month
         date_to = today
+    return filter_form, sucursal, date_from, date_to
 
+
+def _periodo_qs(date_from, date_to, sucursal=None) -> str:
+    qs = f"fecha_desde={date_from.isoformat()}&fecha_hasta={date_to.isoformat()}"
+    if sucursal is not None:
+        qs += f"&sucursal={sucursal.pk}"
+    return qs
+
+
+@login_required
+def inicio(request):
+    """Disponibilidades a la fecha: lo primero que ve la administracion al
+    entrar. Sin fechas ni sucursales: saldos de hoy de las empresas elegidas."""
+    _require_treasury_admin(request)
+    today = timezone.localdate()
+    snapshot = build_financial_period_snapshot(
+        date_from=today.replace(day=1),
+        date_to=today,
+        empresa_ids=_get_empresa_ids(request),
+    )
+    return render(request, "treasury/inicio.html", {"snapshot": snapshot, "hoy": today})
+
+
+GERENCIAL_DEVENGADO, GERENCIAL_PERCIBIDO = "devengado", "percibido"
+
+
+@login_required
+def gerencial(request):
+    """Lectura gerencial: cuatro cuadros de Devengado (rentabilidad) o seis de
+    Percibido (situacion financiera). El detalle queda un clic mas abajo."""
+    _require_treasury_admin(request)
+    vista = GERENCIAL_PERCIBIDO if request.GET.get("vista") == GERENCIAL_PERCIBIDO else GERENCIAL_DEVENGADO
+    filter_form, sucursal, date_from, date_to = _filtro_de_periodo(request)
+    empresa_ids = _get_empresa_ids(request)
+    periodo_qs = _periodo_qs(date_from, date_to, sucursal)
+    context = {
+        "vista": vista,
+        "filter_form": filter_form,
+        "selected_sucursal": sucursal,
+        "date_from": date_from,
+        "date_to": date_to,
+        "periodo_qs": periodo_qs,
+        "analisis_url": f"{reverse('treasury:analisis')}?{periodo_qs}",
+    }
+    if vista == GERENCIAL_DEVENGADO:
+        economic_snapshot = build_economic_period_snapshot(
+            date_from=date_from, date_to=date_to, sucursal=sucursal, empresa_ids=empresa_ids
+        )
+        # Anchos de la barra: enteros entre 0 y 100 (con perdida, todo es gasto).
+        barra_margen = int(min(max(economic_snapshot["margin_pct"], Decimal("0")), Decimal("100")))
+        context.update(
+            {
+                "economic_snapshot": economic_snapshot,
+                "barra_margen": barra_margen,
+                "barra_gastos": 100 - barra_margen,
+            }
+        )
+    else:
+        context["snapshot"] = build_financial_period_snapshot(
+            date_from=date_from, date_to=date_to, sucursal=sucursal, empresa_ids=empresa_ids
+        )
+        movimientos_url = reverse("treasury:bank_movements_list")
+        context.update(
+            {
+                "egresos_efectivo_url": f"{reverse('treasury:egresos_efectivo')}?{periodo_qs}",
+                "banco_creditos_url": f"{movimientos_url}?tipo={MovimientoBancario.Tipo.CREDITO}&{periodo_qs}",
+                "banco_debitos_url": f"{movimientos_url}?tipo={MovimientoBancario.Tipo.DEBITO}&{periodo_qs}",
+                "banco_url": f"{movimientos_url}?{periodo_qs}",
+            }
+        )
+    return render(request, "treasury/gerencial.html", context)
+
+
+@login_required
+def analisis(request):
+    """Segundo nivel de la lectura gerencial: todo el detalle financiero y
+    economico del periodo (lo que antes era la pantalla principal)."""
+    _require_treasury_admin(request)
+    from cashops.models import Sucursal
+
+    filter_form, sucursal, date_from, date_to = _filtro_de_periodo(request)
     empresa_ids = _get_empresa_ids(request)
     snapshot = build_financial_period_snapshot(date_from=date_from, date_to=date_to, sucursal=sucursal, empresa_ids=empresa_ids)
     economic_snapshot = build_economic_period_snapshot(date_from=date_from, date_to=date_to, sucursal=sucursal, empresa_ids=empresa_ids)
+    periodo_qs = _periodo_qs(date_from, date_to, sucursal)
+
+    return render(
+        request,
+        "treasury/analisis.html",
+        {
+            "filter_form": filter_form,
+            "snapshot": snapshot,
+            "economic_snapshot": economic_snapshot,
+            "sucursales": _filter_sucursal_qs(request, Sucursal.objects.all()),
+            "selected_sucursal": sucursal,
+            "gerencial_url": f"{reverse('treasury:gerencial')}?{periodo_qs}",
+            "cashops_dashboard_url": reverse("cashops:dashboard"),
+            "recent_payments": snapshot["recent_payments"],
+            "recent_batches": snapshot["recent_batches"],
+            "recent_movements": snapshot["recent_movements"],
+            "money": _money,
+        },
+    )
+
+
+@login_required
+def dashboard(request):
+    """Tesoreria: el saldo de caja fuerte de hoy y los accesos del sector. Los
+    indicadores economicos y financieros viven en la lectura gerencial."""
+    _require_treasury_admin(request)
+    today = timezone.localdate()
+    empresa_ids = _get_empresa_ids(request)
+    saldo_real = _central_cash_balance_until(reference_date=today, empresa_ids=empresa_ids)
+    saldo_caja_fuerte, descubierto = separar_descubierto_de_caja_fuerte(saldo_real)
 
     sections = [
+        {
+            "label": "Disponibilidades",
+            "description": "Reporte mensual de efectivo y bancos.",
+            "href": reverse("treasury:disponibilidades"),
+        },
+        {
+            "label": "Efectivo Central",
+            "description": "Libro de caja fuerte: ingresos y egresos.",
+            "href": reverse("treasury:central_cash_list"),
+        },
         {
             "label": "Deudas",
             "description": "Obligaciones pendientes con proveedores.",
             "href": reverse("treasury:cuentas_por_pagar_list"),
-            "count": snapshot["pending_count"],
         },
         {
             "label": "Pagos",
-            "description": "Egresos internos por transferencia, cheque o efectivo.",
+            "description": "Egresos por transferencia, cheque o efectivo.",
             "href": reverse("treasury:pagos_list"),
-            # US-3.20: las cancelaciones sin movimiento no son egresos.
-            "count": PagoTesoreria.objects.con_movimiento_de_fondos().count(),
         },
         {
             "label": "Movimientos",
-            "description": "Registro interno de cuentas de control.",
+            "description": "Movimientos de las cuentas bancarias.",
             "href": reverse("treasury:bank_movements_list"),
-            "count": MovimientoBancario.objects.count(),
         },
         {
             "label": "Compromisos especiales",
             "description": "Impuestos, planes, embargos y autorizaciones.",
             "href": reverse("treasury:compromisos_especiales_list"),
-            "count": CompromisoEspecial.objects.count(),
         },
         {
             "label": "Efectivo",
-            "description": "Libro de caja central y egresos en efectivo.",
-            "href": reverse("treasury:central_cash_list"),
-            "count": MovimientoCajaCentral.objects.count(),
+            "description": "Egresos en efectivo de caja fuerte y locales.",
+            "href": reverse("treasury:egresos_efectivo"),
         },
         {
             "label": "Proveedores",
             "description": "Maestro de terceros.",
             "href": reverse("treasury:proveedores_list"),
-            "count": Proveedor.objects.count(),
         },
     ]
-
-    sucursales = _filter_sucursal_qs(request, Sucursal.objects.all())
 
     return render(
         request,
         "treasury/dashboard.html",
         {
+            "hoy": today,
+            "saldo_caja_fuerte": saldo_caja_fuerte,
+            "descubierto": descubierto,
             "sections": sections,
-            "filter_form": filter_form,
-            "snapshot": snapshot,
-            "economic_snapshot": economic_snapshot,
-            "sucursales": sucursales,
-            "selected_sucursal": sucursal,
-            "cashops_dashboard_url": reverse("cashops:dashboard"),
-            "all_pending_payables": snapshot["all_pending_payables"],
-            "recent_payments": snapshot["recent_payments"],
-            "recent_batches": snapshot["recent_batches"],
-            "recent_movements": snapshot["recent_movements"],
-            "money": _money,
         },
     )
 
@@ -602,8 +707,8 @@ def economic_rubro_detail(request, rubro_id):
         back_url = f"{reverse('treasury:economic_grupo_detail', args=[grupo.pk])}?{periodo_qs}"
         back_label = f"Volver a {grupo.nombre}"
     else:
-        back_url = f"{reverse('treasury:dashboard')}?{periodo_qs}"
-        back_label = "Volver al dashboard"
+        back_url = f"{reverse('treasury:analisis')}?{periodo_qs}#devengado"
+        back_label = "Volver al análisis"
 
     return render(
         request,
@@ -742,7 +847,7 @@ def economic_grupo_detail(request, grupo_id):
     periodo_qs = f"fecha_desde={date_from.isoformat()}&fecha_hasta={date_to.isoformat()}"
     if sucursal is not None:
         periodo_qs += f"&sucursal={sucursal.pk}"
-    back_url = f"{reverse('treasury:dashboard')}?{periodo_qs}"
+    back_url = f"{reverse('treasury:analisis')}?{periodo_qs}#devengado"
 
     return render(
         request,

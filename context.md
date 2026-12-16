@@ -1,8 +1,49 @@
 # Context
 
-Last updated: 2026-10-21
+Last updated: 2026-12-16
 
 ## Current Session
+
+### Lectura gerencial, etapa 1: Inicio, Devengado/Percibido y Tesoreria (2026-12-16)
+
+- Pedido de la administracion (PDF "Modificaciones solicitadas", 12/2026, aprobado y presupuestado):
+  simplificar la lectura para los socios sin perder el detalle. Etapa 1 = reordenar lo que ya se
+  calculaba; etapa 2 (aparte) = varias sucursales, efectivo consolidado, composiciones nuevas y
+  libro de Tesoreria en pantalla.
+- Pantallas (todas con permiso de lectura de tesoreria, ninguna regla de dinero nueva):
+  - `treasury:inicio` (`/tesoreria/inicio/`) "Disponibilidades a la fecha": caja fuerte, banco,
+    total de disponibilidades y pendiente de acreditacion. Sin fechas ni sucursales: sale de
+    `build_financial_period_snapshot` del dia 1 del mes a hoy, con las empresas del selector.
+  - `treasury:gerencial` (`/tesoreria/gerencial/`, `?vista=devengado|percibido`): 4 cuadros de
+    Devengado (ventas, gastos, deuda pendiente, margen en $ y %) o 6 de Percibido (caja
+    ingresos/egresos/neto y banco creditos/debitos/neto). Cada vista arma un solo snapshot.
+    "Ver composicion": banco -> Movimientos con tipo y fechas (los totales coinciden);
+    caja egresos -> Egresos en efectivo; gastos/deuda/margen -> analisis.
+  - `treasury:analisis` (`/tesoreria/analisis/`): el dashboard viejo completo, como segundo
+    nivel ("Analisis administrativo"), sin la lista de vencimientos (vive solo en Deudas, lo
+    confirmo la administracion) ni los accesos rapidos. Conserva los 3 totales por urgencia.
+  - `treasury:dashboard` ahora es Tesoreria: saldo de caja fuerte de HOY y accesos rapidos, sin
+    contadores (varios eran globales, no por empresa).
+- Entrada: `home` y `LOGIN_REDIRECT_URL = 'home'`. Quien tiene lectura de tesoreria entra a
+  `treasury:inicio`; el resto sigue yendo a `cashops:dashboard`. `treasury:index` -> inicio.
+- Nombres: "Situacion financiera" -> "Percibido (Situacion financiera)"; "Situacion economica y
+  rentabilidad" -> "Devengado (Rentabilidad)".
+- Caja fuerte sin negativo (pedido del 15/12): `separar_descubierto_de_caja_fuerte()` en
+  `treasury/services.py`. Con saldo negativo se muestra "Caja fuerte $ 0" y aparte "Efectivo
+  erogado descubierto" con el importe. ES SOLO PRESENTACION: el saldo real sigue negativo (saldo
+  inicial del mes siguiente, cierre mensual, libro). Claves nuevas del snapshot financiero:
+  `central_cash_shown` y `central_cash_uncovered` (<= 0; suman `central_cash_total`). Por
+  sucursal no se aplica (ahi el numero es el neto imputado, no un saldo). Con las dos empresas
+  elegidas el prestamo se compensa solo. Se usa en Inicio, Tesoreria y Analisis; el libro, el
+  informe de Disponibilidades y los PDF siguen mostrando el saldo real.
+- SUPUESTO a confirmar con la administracion: el descubierto RESTA del total de disponibilidades
+  (`total_consolidated` no cambio). Si piden lo contrario, es una linea en el snapshot.
+- SUPUESTO: "Pendiente de acreditacion" del Inicio = mes en curso (misma formula de siempre).
+- Riesgo conocido: "Caja egresos" (cajas de locales, todo egreso que mueve saldo) no coincide
+  con el total de "Egresos en efectivo" (suma caja fuerte y excluye lo que no es gasto). Se
+  resuelve en la etapa 2 con el efectivo consolidado.
+- Tests: `treasury.tests_lectura_gerencial` (22). Los tests que miraban el dashboard viejo ahora
+  miran `treasury:analisis`. Sin migraciones.
 
 ### Modificar rubro desde la composicion del rubro (2026-12-11)
 
