@@ -326,7 +326,14 @@ class SupplierHistoryFilterForm(TreasuryStyledFormMixin, forms.Form):
 
 
 class TreasuryDashboardFilterForm(TreasuryStyledFormMixin, forms.Form):
-    sucursal = forms.ModelChoiceField(queryset=Sucursal.objects.all(), required=False, empty_label="Vista consolidada")
+    # Una, varias o todas (ninguna tildada). El parametro sigue siendo
+    # `sucursal`, repetido: los enlaces viejos con una sola siguen andando.
+    sucursal = forms.ModelMultipleChoiceField(
+        queryset=Sucursal.objects.all(),
+        required=False,
+        label="Sucursales",
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "filtro-check"}),
+    )
     fecha_desde = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
     fecha_hasta = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
 

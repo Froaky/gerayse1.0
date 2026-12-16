@@ -2854,8 +2854,26 @@ def _pending_central_treasury_expenses(base_queryset):
     )
 
 
+def _normalizar_sucursales(sucursal=None, sucursales=None):
+    """Alcance por sucursal de una lectura: None (todas) o una lista no vacia.
+
+    `sucursal` (una sola) es la firma de siempre; `sucursales` es la seleccion
+    multiple de la lectura gerencial. Una seleccion vacia es "todas".
+    """
+    if sucursales is not None:
+        elegidas = list(sucursales)
+        return elegidas or None
+    if sucursal is not None:
+        return [sucursal]
+    return None
+
+
+def _empresas_de(sucursales) -> list:
+    return sorted({s.empresa_id for s in sucursales if s.empresa_id})
+
+
 def scope_central_cash_movements(
-    movements, *, sucursal=None, empresa_ids=None, incluir_anulados=False
+    movements, *, sucursal=None, sucursales=None, empresa_ids=None, incluir_anulados=False
 ):
     """Acota los movimientos de boveda al alcance pedido.
 
@@ -2884,8 +2902,9 @@ def scope_central_cash_movements(
     # pero no suman en ningun total.
     if not incluir_anulados:
         movements = movements.filter(estado=MovimientoCajaCentral.Estado.REGISTRADO)
-    if sucursal is not None:
-        return movements.filter(Q(sucursal_gasto=sucursal) | Q(sucursal_origen=sucursal))
+    sucursales = _normalizar_sucursales(sucursal, sucursales)
+    if sucursales is not None:
+        return movements.filter(Q(sucursal_gasto__in=sucursales) | Q(sucursal_origen__in=sucursales))
     if empresa_ids is not None:
         if not empresa_ids:
             return movements.none()
@@ -2893,10 +2912,13 @@ def scope_central_cash_movements(
     return movements
 
 
-def _central_cash_balance_until(*, reference_date: date, sucursal=None, empresa_ids=None) -> Decimal:
+def _central_cash_balance_until(
+    *, reference_date: date, sucursal=None, sucursales=None, empresa_ids=None
+) -> Decimal:
     movements = scope_central_cash_movements(
         MovimientoCajaCentral.objects.filter(fecha__lte=reference_date),
         sucursal=sucursal,
+        sucursales=sucursales,
         empresa_ids=empresa_ids,
     )
     sums = movements.aggregate(
@@ -3029,7 +3051,9 @@ def _collapse_economic_items_by_group(items: list, *, sales_total: Decimal) -> l
     return display
 
 
-def _internal_sales(*, period_from: date, period_end_exclusive: date, sucursal=None, empresa_ids=None):
+def _internal_sales(
+    *, period_from: date, period_end_exclusive: date, sucursal=None, sucursales=None, empresa_ids=None
+):
     """Ventas internas del periodo: el espejo de las facturas de un proveedor interno.
 
     Cada factura que un proveedor interno con local propio
@@ -3053,14 +3077,20 @@ def _internal_sales(*, period_from: date, period_end_exclusive: date, sucursal=N
         proveedor__sucursal_vendedora__isnull=False,
         sucursal__empresa_id=F("proveedor__sucursal_vendedora__empresa_id"),
     )
-    if sucursal is not None:
-        sales = sales.filter(proveedor__sucursal_vendedora=sucursal)
+    sucursales = _normalizar_sucursales(sucursal, sucursales)
+    if sucursales is not None:
+        sales = sales.filter(proveedor__sucursal_vendedora__in=sucursales)
     elif empresa_ids is not None:
         sales = sales.filter(proveedor__sucursal_vendedora__empresa_id__in=empresa_ids)
     return sales
 
 
-def build_economic_period_snapshot(*, date_from: date, date_to: date, sucursal=None, empresa_ids=None) -> dict:
+def build_economic_period_snapshot(
+    *, date_from: date, date_to: date, sucursal=None, sucursales=None, empresa_ids=None
+) -> dict:
+    sucursales = _normalizar_sucursales(sucursal, sucursales)
+    # `sucursal` queda para lo que solo tiene sentido con UNA: objetivos por local.
+    sucursal = sucursales[0] if sucursales is not None and len(sucursales) == 1 else None
     if date_to < date_from:
         raise ValidationError({"fecha_hasta": "La fecha hasta no puede ser anterior a la fecha desde."})
 
@@ -3101,9 +3131,9 @@ def build_economic_period_snapshot(*, date_from: date, date_to: date, sucursal=N
     expenses = expenses.exclude(caja__estado=Caja.Estado.ANULADA).exclude(
         caja__validacion_estado__in=Caja.VALIDACION_BLOQUEA_TOTALES
     )
-    if sucursal is not None:
-        sales = sales.filter(caja__sucursal=sucursal)
-        expenses = expenses.filter(caja__sucursal=sucursal)
+    if sucursales is not None:
+        sales = sales.filter(caja__sucursal__in=sucursales)
+        expenses = expenses.filter(caja__sucursal__in=sucursales)
     elif empresa_ids is not None:
         sales = sales.filter(caja__sucursal__empresa_id__in=empresa_ids)
         expenses = expenses.filter(caja__sucursal__empresa_id__in=empresa_ids)
@@ -3133,7 +3163,7 @@ def build_economic_period_snapshot(*, date_from: date, date_to: date, sucursal=N
         _internal_sales(
             period_from=period_from,
             period_end_exclusive=period_end_exclusive,
-            sucursal=sucursal,
+            sucursales=sucursales,
             empresa_ids=empresa_ids,
         )
         .order_by()
@@ -3168,9 +3198,9 @@ def build_economic_period_snapshot(*, date_from: date, date_to: date, sucursal=N
             periodo_pago__lt=period_end_exclusive,
         )
     )
-    if sucursal is not None:
-        central_treasury_expenses = central_treasury_expenses.filter(sucursal_gasto=sucursal)
-        bank_treasury_expenses = bank_treasury_expenses.filter(sucursal_gasto=sucursal)
+    if sucursales is not None:
+        central_treasury_expenses = central_treasury_expenses.filter(sucursal_gasto__in=sucursales)
+        bank_treasury_expenses = bank_treasury_expenses.filter(sucursal_gasto__in=sucursales)
     elif empresa_ids is not None:
         central_treasury_expenses = central_treasury_expenses.filter(sucursal_gasto__empresa_id__in=empresa_ids)
         bank_treasury_expenses = bank_treasury_expenses.filter(sucursal_gasto__empresa_id__in=empresa_ids)
@@ -3203,14 +3233,15 @@ def build_economic_period_snapshot(*, date_from: date, date_to: date, sucursal=N
             fecha__lte=date_to,
         )
     )
-    if sucursal is not None:
+    if sucursales is not None:
         pending_central_treasury_expenses = pending_central_treasury_expenses.filter(
-            Q(sucursal_gasto=sucursal) | Q(sucursal_gasto__isnull=True)
+            Q(sucursal_gasto__in=sucursales) | Q(sucursal_gasto__isnull=True)
         )
         pending_bank_treasury_expenses = pending_bank_treasury_expenses.filter(
-            Q(sucursal_gasto=sucursal) | Q(sucursal_gasto__isnull=True)
+            Q(sucursal_gasto__in=sucursales) | Q(sucursal_gasto__isnull=True)
         )
-        if sucursal.empresa_id:
+        empresas_de_la_seleccion = _empresas_de(sucursales)
+        if empresas_de_la_seleccion:
             # Los pendientes sin sucursal imputada solo pueden venir de cuentas
             # (y de la boveda) de la misma empresa; sin este corte, un egreso
             # historico de otra empresa apareceria como gasto sin imputar en
@@ -3218,10 +3249,10 @@ def build_economic_period_snapshot(*, date_from: date, date_to: date, sucursal=N
             # Mismo criterio legacy que las cuentas: una boveda vieja sin empresa
             # sigue visible si no tiene sucursal o su sucursal es de la empresa.
             pending_central_treasury_expenses = pending_central_treasury_expenses.filter(
-                bank_account_empresa_scope_query([sucursal.empresa_id], prefix="caja_central__")
+                bank_account_empresa_scope_query(empresas_de_la_seleccion, prefix="caja_central__")
             )
             pending_bank_treasury_expenses = pending_bank_treasury_expenses.filter(
-                bank_account_empresa_scope_query([sucursal.empresa_id], prefix="cuenta_bancaria__")
+                bank_account_empresa_scope_query(empresas_de_la_seleccion, prefix="cuenta_bancaria__")
             )
     elif empresa_ids is not None:
         if not empresa_ids:
@@ -3248,8 +3279,8 @@ def build_economic_period_snapshot(*, date_from: date, date_to: date, sucursal=N
         periodo_referencia__gte=period_from,
         periodo_referencia__lt=period_end_exclusive,
     )
-    if sucursal is not None:
-        period_payables = period_payables.filter(sucursal=sucursal)
+    if sucursales is not None:
+        period_payables = period_payables.filter(sucursal__in=sucursales)
     elif empresa_ids is not None:
         if not empresa_ids:
             period_payables = period_payables.none()
@@ -3411,6 +3442,7 @@ def build_economic_period_snapshot(*, date_from: date, date_to: date, sucursal=N
         "period_from": period_from,
         "period_to": period_to,
         "sucursal": sucursal,
+        "sucursales": sucursales,
         "sales_total": sales_total,
         # Parte de `sales_total` que es venta interna, sin efectivo.
         "internal_sales_total": internal_sales_total,
@@ -3655,7 +3687,12 @@ def cambiar_rubro_de_registro(
     )
 
 
-def build_economic_rubro_detail(*, rubro_id: int, date_from: date, date_to: date, sucursal=None, empresa_ids=None) -> dict:
+def build_economic_rubro_detail(
+    *, rubro_id: int, date_from: date, date_to: date, sucursal=None, sucursales=None, empresa_ids=None
+) -> dict:
+    sucursales = _normalizar_sucursales(sucursal, sucursales)
+    # `sucursal` queda para lo que solo tiene sentido con UNA: objetivos por local.
+    sucursal = sucursales[0] if sucursales is not None and len(sucursales) == 1 else None
     if date_to < date_from:
         raise ValidationError({"fecha_hasta": "La fecha hasta no puede ser anterior a la fecha desde."})
 
@@ -3676,8 +3713,8 @@ def build_economic_rubro_detail(*, rubro_id: int, date_from: date, date_to: date
     cash_expenses = cash_expenses.exclude(caja__estado=Caja.Estado.ANULADA).exclude(
         caja__validacion_estado__in=Caja.VALIDACION_BLOQUEA_TOTALES
     )
-    if sucursal is not None:
-        cash_expenses = cash_expenses.filter(caja__sucursal=sucursal)
+    if sucursales is not None:
+        cash_expenses = cash_expenses.filter(caja__sucursal__in=sucursales)
     elif empresa_ids is not None:
         cash_expenses = cash_expenses.filter(caja__sucursal__empresa_id__in=empresa_ids)
 
@@ -3696,9 +3733,9 @@ def build_economic_rubro_detail(*, rubro_id: int, date_from: date, date_to: date
             rubro_operativo=rubro,
         )
     ).select_related("sucursal_gasto", "cuenta_bancaria")
-    if sucursal is not None:
-        central_treasury_expenses = central_treasury_expenses.filter(sucursal_gasto=sucursal)
-        bank_treasury_expenses = bank_treasury_expenses.filter(sucursal_gasto=sucursal)
+    if sucursales is not None:
+        central_treasury_expenses = central_treasury_expenses.filter(sucursal_gasto__in=sucursales)
+        bank_treasury_expenses = bank_treasury_expenses.filter(sucursal_gasto__in=sucursales)
     elif empresa_ids is not None:
         central_treasury_expenses = central_treasury_expenses.filter(sucursal_gasto__empresa_id__in=empresa_ids)
         bank_treasury_expenses = bank_treasury_expenses.filter(sucursal_gasto__empresa_id__in=empresa_ids)
@@ -3710,8 +3747,8 @@ def build_economic_rubro_detail(*, rubro_id: int, date_from: date, date_to: date
         periodo_referencia__lt=period_end_exclusive,
         categoria__rubro_operativo=rubro,
     ).select_related("proveedor", "categoria", "sucursal")
-    if sucursal is not None:
-        payables = payables.filter(sucursal=sucursal)
+    if sucursales is not None:
+        payables = payables.filter(sucursal__in=sucursales)
     elif empresa_ids is not None:
         if not empresa_ids:
             payables = payables.none()
@@ -3800,6 +3837,7 @@ def build_economic_rubro_detail(*, rubro_id: int, date_from: date, date_to: date
         "period_from": period_from,
         "period_to": period_to,
         "sucursal": sucursal,
+        "sucursales": sucursales,
         "items": items,
         "cash_expense_total": cash_total,
         "treasury_expense_total": treasury_total,
@@ -3810,7 +3848,12 @@ def build_economic_rubro_detail(*, rubro_id: int, date_from: date, date_to: date
     }
 
 
-def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=None, empresa_ids=None) -> dict:
+def build_financial_period_snapshot(
+    *, date_from: date, date_to: date, sucursal=None, sucursales=None, empresa_ids=None
+) -> dict:
+    sucursales = _normalizar_sucursales(sucursal, sucursales)
+    # `sucursal` queda para lo que solo tiene sentido con UNA: objetivos por local.
+    sucursal = sucursales[0] if sucursales is not None and len(sucursales) == 1 else None
     if date_to < date_from:
         raise ValidationError({"fecha_hasta": "La fecha hasta no puede ser anterior a la fecha desde."})
 
@@ -3824,8 +3867,8 @@ def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=
     ).exclude(caja__estado=Caja.Estado.ANULADA).exclude(
         caja__validacion_estado__in=Caja.VALIDACION_BLOQUEA_TOTALES
     ).exclude(tipo=MovimientoCaja.Tipo.APERTURA)
-    if sucursal is not None:
-        cash_movements = cash_movements.filter(caja__sucursal=sucursal)
+    if sucursales is not None:
+        cash_movements = cash_movements.filter(caja__sucursal__in=sucursales)
     elif empresa_ids is not None:
         cash_movements = cash_movements.filter(caja__sucursal__empresa_id__in=empresa_ids)
 
@@ -3841,13 +3884,13 @@ def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=
         fecha__gte=date_from,
         fecha__lte=date_to,
     )
-    if sucursal is not None:
+    if sucursales is not None:
         bank_movements = bank_movements.filter(
-            Q(tipo=MovimientoBancario.Tipo.DEBITO, sucursal_gasto=sucursal)
+            Q(tipo=MovimientoBancario.Tipo.DEBITO, sucursal_gasto__in=sucursales)
             | Q(
                 tipo=MovimientoBancario.Tipo.DEBITO,
                 sucursal_gasto__isnull=True,
-                cuenta_bancaria__sucursal=sucursal,
+                cuenta_bancaria__sucursal__in=sucursales,
             )
         )
     elif empresa_ids is not None:
@@ -3861,8 +3904,8 @@ def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=
     bank_debits = bank_totals["debitos"] or Decimal("0.00")
 
     bank_accounts = CuentaBancaria.objects.filter(activa=True)
-    if sucursal is not None:
-        bank_accounts = bank_accounts.filter(sucursal=sucursal)
+    if sucursales is not None:
+        bank_accounts = bank_accounts.filter(sucursal__in=sucursales)
     elif empresa_ids is not None:
         bank_accounts = bank_accounts.filter(_bank_account_empresa_scope_query(empresa_ids))
 
@@ -3876,8 +3919,8 @@ def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=
     pending_payables = CuentaPorPagar.objects.filter(
         estado__in=[CuentaPorPagar.Estado.PENDIENTE, CuentaPorPagar.Estado.PARCIAL]
     )
-    if sucursal is not None:
-        pending_payables = pending_payables.filter(sucursal=sucursal)
+    if sucursales is not None:
+        pending_payables = pending_payables.filter(sucursal__in=sucursales)
     elif empresa_ids is not None:
         if not empresa_ids:
             pending_payables = pending_payables.none()
@@ -3898,8 +3941,8 @@ def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=
     all_pending_payables = pending_payables.select_related("proveedor", "categoria", "categoria__rubro_operativo")
 
     accreditation_empresa_ids = empresa_ids
-    if not accreditation_empresa_ids and sucursal is not None and sucursal.empresa_id:
-        accreditation_empresa_ids = [sucursal.empresa_id]
+    if not accreditation_empresa_ids and sucursales is not None:
+        accreditation_empresa_ids = _empresas_de(sucursales) or accreditation_empresa_ids
 
     digital_sales = MovimientoCaja.objects.filter(
         caja__fecha_operativa__gte=date_from,
@@ -3940,8 +3983,8 @@ def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=
         "-fecha", "-id"
     )[:5]
     recent_batches = LotePOS.objects.filter(fecha_lote__gte=date_from, fecha_lote__lte=date_to)
-    if sucursal is not None:
-        recent_batches = recent_batches.filter(cuenta_bancaria__sucursal=sucursal)
+    if sucursales is not None:
+        recent_batches = recent_batches.filter(cuenta_bancaria__sucursal__in=sucursales)
     elif empresa_ids is not None:
         recent_batches = recent_batches.filter(
             bank_account_empresa_scope_query(empresa_ids, prefix="cuenta_bancaria__")
@@ -3955,8 +3998,8 @@ def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=
         fecha_pago__gte=date_from,
         fecha_pago__lte=date_to,
     )
-    if sucursal is not None:
-        recent_payments = recent_payments.filter(cuenta_por_pagar__sucursal=sucursal)
+    if sucursales is not None:
+        recent_payments = recent_payments.filter(cuenta_por_pagar__sucursal__in=sucursales)
     elif empresa_ids is not None:
         recent_payments = recent_payments.filter(cuenta_por_pagar__sucursal__empresa_id__in=empresa_ids)
     recent_payments = recent_payments.select_related("cuenta_por_pagar__proveedor", "cuenta_bancaria").order_by(
@@ -3965,12 +4008,12 @@ def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=
 
     central_cash_total = _central_cash_balance_until(
         reference_date=reference_date,
-        sucursal=sucursal,
+        sucursales=sucursales,
         empresa_ids=empresa_ids,
     )
     central_cash_period_movements = scope_central_cash_movements(
         MovimientoCajaCentral.objects.filter(fecha__gte=date_from, fecha__lte=date_to),
-        sucursal=sucursal,
+        sucursales=sucursales,
         empresa_ids=empresa_ids,
     )
     central_cash_period_totals = central_cash_period_movements.aggregate(
@@ -3986,7 +4029,7 @@ def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=
 
     # Por sucursal el numero no es un saldo sino el neto de lo imputado al
     # local, y que de negativo es normal: ahi no hay descubierto que separar.
-    if sucursal is None:
+    if sucursales is None:
         central_cash_shown, central_cash_uncovered = separar_descubierto_de_caja_fuerte(central_cash_total)
     else:
         central_cash_shown, central_cash_uncovered = central_cash_total, Decimal("0.00")
@@ -3996,13 +4039,14 @@ def build_financial_period_snapshot(*, date_from: date, date_to: date, sucursal=
         "date_to": date_to,
         "reference_date": reference_date,
         "sucursal": sucursal,
+        "sucursales": sucursales,
         "cash_income": cash_income,
         "cash_expense": cash_expense,
         "cash_net": cash_income - cash_expense,
         "bank_credits": bank_credits,
         "bank_debits": bank_debits,
         "bank_net": bank_credits - bank_debits,
-        "show_bank_credit_cards": sucursal is None,
+        "show_bank_credit_cards": sucursales is None,
         "central_cash_income_period": central_cash_income_period,
         "central_cash_expense_period": central_cash_expense_period,
         "central_cash_admin_expense_period": central_cash_admin_expense_period,

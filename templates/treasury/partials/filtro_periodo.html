@@ -1,0 +1,32 @@
+{% comment %}
+  Filtro compartido de la lectura gerencial y sus desgloses: sucursales (una,
+  varias o todas) y periodo. Sin tildar ninguna sucursal, son todas.
+{% endcomment %}
+<div class="summary-grid">
+  <div class="field">
+    <label>Sucursales</label>
+    <details class="nav-menu filtro-sucursales">
+      <summary class="input select filtro-sucursales__resumen">{{ sucursales_label }}</summary>
+      <div class="nav-menu__dropdown">
+        {% for opcion in filter_form.sucursal %}
+          <label class="nav-menu__item nav-menu__item--check">{{ opcion.tag }} {{ opcion.choice_label }}</label>
+        {% endfor %}
+        <div class="nav-menu__separator"></div>
+        <small class="nav-menu__item muted">Sin tildar ninguna, se consultan todas.</small>
+      </div>
+    </details>
+  </div>
+  <div class="field">
+    <label for="{{ filter_form.fecha_desde.id_for_label }}">Fecha desde</label>
+    {{ filter_form.fecha_desde }}
+  </div>
+  <div class="field">
+    <label for="{{ filter_form.fecha_hasta.id_for_label }}">Fecha hasta</label>
+    {{ filter_form.fecha_hasta }}
+  </div>
+</div>
+<style>
+  .filtro-sucursales__resumen { display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .filtro-sucursales .nav-menu__dropdown { min-width: 100%; max-height: 320px; overflow-y: auto; z-index: 30; }
+  .filtro-sucursales .nav-menu__item { text-transform: none; letter-spacing: 0; font-size: 0.9rem; }
+</style>

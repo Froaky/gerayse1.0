@@ -50,18 +50,11 @@
     <div class="card">
       <form method="get" class="stack">
         <input type="hidden" name="vista" value="{{ vista }}">
-        <div class="summary-grid">
-          {% for field in filter_form %}
-            <div class="field">
-              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field }}
-            </div>
-          {% endfor %}
-        </div>
+        {% include "treasury/partials/filtro_periodo.html" %}
         <div class="row">
           <span class="muted">
             Período {{ date_from|date:"d/m/Y" }} a {{ date_to|date:"d/m/Y" }}.
-            {% if selected_sucursal %}Sucursal {{ selected_sucursal.nombre }}.{% else %}Todas las sucursales.{% endif %}
+            {{ sucursales_label }}.
           </span>
           <button class="button" type="submit">Aplicar</button>
         </div>

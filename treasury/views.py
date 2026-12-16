@@ -466,8 +466,15 @@ def index(request):
 
 
 def _filtro_de_periodo(request):
-    """Periodo y sucursal que eligio el usuario; por defecto, el mes en curso
-    hasta hoy y todas las sucursales. Devuelve (form, sucursal, desde, hasta)."""
+    """Periodo y sucursales que eligio el usuario. Por defecto, el mes en curso
+    hasta hoy y todas las sucursales.
+
+    Devuelve (form, sucursales, desde, hasta). `sucursales` es None cuando son
+    todas: sin tildar ninguna o tildando varias que resultan ser todas, que es
+    pedir el consolidado (incluye lo que es de la empresa y no de un local).
+    Una sola tildada es siempre la lectura de ese local, aunque la empresa no
+    tenga otro.
+    """
     from cashops.models import Sucursal
 
     today = timezone.localdate()
@@ -476,23 +483,46 @@ def _filtro_de_periodo(request):
         request.GET or None,
         initial={"fecha_desde": first_day_of_month, "fecha_hasta": today},
     )
-    filter_form.fields["sucursal"].queryset = _filter_sucursal_qs(request, Sucursal.objects.all())
+    disponibles = _filter_sucursal_qs(request, Sucursal.objects.all()).order_by("nombre")
+    filter_form.fields["sucursal"].queryset = disponibles
+    sucursales = None
+    date_from = first_day_of_month
+    date_to = today
     if filter_form.is_valid():
-        sucursal = filter_form.cleaned_data.get("sucursal")
+        elegidas = list(filter_form.cleaned_data.get("sucursal") or [])
+        if len(elegidas) == 1 or (elegidas and len(elegidas) < disponibles.count()):
+            sucursales = sorted(elegidas, key=lambda sucursal: sucursal.nombre.lower())
         date_from = filter_form.cleaned_data.get("fecha_desde") or first_day_of_month
         date_to = filter_form.cleaned_data.get("fecha_hasta") or today
-    else:
-        sucursal = None
-        date_from = first_day_of_month
-        date_to = today
-    return filter_form, sucursal, date_from, date_to
+    return filter_form, sucursales, date_from, date_to
 
 
-def _periodo_qs(date_from, date_to, sucursal=None) -> str:
+def _periodo_qs(date_from, date_to, sucursales=None) -> str:
     qs = f"fecha_desde={date_from.isoformat()}&fecha_hasta={date_to.isoformat()}"
-    if sucursal is not None:
+    for sucursal in sucursales or []:
         qs += f"&sucursal={sucursal.pk}"
     return qs
+
+
+def _etiqueta_de_sucursales(sucursales) -> str:
+    if not sucursales:
+        return "Todas las sucursales"
+    nombres = [sucursal.nombre for sucursal in sucursales]
+    if len(nombres) == 1:
+        return nombres[0]
+    return f"{', '.join(nombres[:-1])} y {nombres[-1]}"
+
+
+def _contexto_del_filtro(filter_form, sucursales, date_from, date_to) -> dict:
+    """Lo que necesitan las plantillas que incluyen `partials/filtro_periodo.html`."""
+    return {
+        "filter_form": filter_form,
+        "sucursales_elegidas": sucursales,
+        "sucursales_label": _etiqueta_de_sucursales(sucursales),
+        "date_from": date_from,
+        "date_to": date_to,
+        "periodo_qs": _periodo_qs(date_from, date_to, sucursales),
+    }
 
 
 @login_required
@@ -518,21 +548,14 @@ def gerencial(request):
     Percibido (situacion financiera). El detalle queda un clic mas abajo."""
     _require_treasury_admin(request)
     vista = GERENCIAL_PERCIBIDO if request.GET.get("vista") == GERENCIAL_PERCIBIDO else GERENCIAL_DEVENGADO
-    filter_form, sucursal, date_from, date_to = _filtro_de_periodo(request)
+    filter_form, sucursales, date_from, date_to = _filtro_de_periodo(request)
     empresa_ids = _get_empresa_ids(request)
-    periodo_qs = _periodo_qs(date_from, date_to, sucursal)
-    context = {
-        "vista": vista,
-        "filter_form": filter_form,
-        "selected_sucursal": sucursal,
-        "date_from": date_from,
-        "date_to": date_to,
-        "periodo_qs": periodo_qs,
-        "analisis_url": f"{reverse('treasury:analisis')}?{periodo_qs}",
-    }
+    context = {"vista": vista, **_contexto_del_filtro(filter_form, sucursales, date_from, date_to)}
+    periodo_qs = context["periodo_qs"]
+    context["analisis_url"] = f"{reverse('treasury:analisis')}?{periodo_qs}"
     if vista == GERENCIAL_DEVENGADO:
         economic_snapshot = build_economic_period_snapshot(
-            date_from=date_from, date_to=date_to, sucursal=sucursal, empresa_ids=empresa_ids
+            date_from=date_from, date_to=date_to, sucursales=sucursales, empresa_ids=empresa_ids
         )
         # Anchos de la barra: enteros entre 0 y 100 (con perdida, todo es gasto).
         barra_margen = int(min(max(economic_snapshot["margin_pct"], Decimal("0")), Decimal("100")))
@@ -545,7 +568,7 @@ def gerencial(request):
         )
     else:
         context["snapshot"] = build_financial_period_snapshot(
-            date_from=date_from, date_to=date_to, sucursal=sucursal, empresa_ids=empresa_ids
+            date_from=date_from, date_to=date_to, sucursales=sucursales, empresa_ids=empresa_ids
         )
         movimientos_url = reverse("treasury:bank_movements_list")
         context.update(
@@ -566,21 +589,27 @@ def analisis(request):
     _require_treasury_admin(request)
     from cashops.models import Sucursal
 
-    filter_form, sucursal, date_from, date_to = _filtro_de_periodo(request)
+    filter_form, sucursales, date_from, date_to = _filtro_de_periodo(request)
     empresa_ids = _get_empresa_ids(request)
-    snapshot = build_financial_period_snapshot(date_from=date_from, date_to=date_to, sucursal=sucursal, empresa_ids=empresa_ids)
-    economic_snapshot = build_economic_period_snapshot(date_from=date_from, date_to=date_to, sucursal=sucursal, empresa_ids=empresa_ids)
-    periodo_qs = _periodo_qs(date_from, date_to, sucursal)
+    snapshot = build_financial_period_snapshot(
+        date_from=date_from, date_to=date_to, sucursales=sucursales, empresa_ids=empresa_ids
+    )
+    economic_snapshot = build_economic_period_snapshot(
+        date_from=date_from, date_to=date_to, sucursales=sucursales, empresa_ids=empresa_ids
+    )
+    contexto_filtro = _contexto_del_filtro(filter_form, sucursales, date_from, date_to)
+    periodo_qs = contexto_filtro["periodo_qs"]
 
     return render(
         request,
         "treasury/analisis.html",
         {
-            "filter_form": filter_form,
+            **contexto_filtro,
             "snapshot": snapshot,
             "economic_snapshot": economic_snapshot,
             "sucursales": _filter_sucursal_qs(request, Sucursal.objects.all()),
-            "selected_sucursal": sucursal,
+            # Los botones de arriba eligen UNA sucursal de un clic.
+            "selected_sucursal": snapshot["sucursal"],
             "gerencial_url": f"{reverse('treasury:gerencial')}?{periodo_qs}",
             "cashops_dashboard_url": reverse("cashops:dashboard"),
             "recent_payments": snapshot["recent_payments"],
@@ -659,37 +688,23 @@ def dashboard(request):
 @login_required
 def economic_rubro_detail(request, rubro_id):
     _require_treasury_admin(request)
-    from cashops.models import RubroOperativo, Sucursal
+    from cashops.models import RubroOperativo
 
-    today = timezone.localdate()
-    first_day_of_month = today.replace(day=1)
     get_object_or_404(RubroOperativo, pk=rubro_id)
-    filter_form = TreasuryDashboardFilterForm(
-        request.GET or None,
-        initial={"fecha_desde": first_day_of_month, "fecha_hasta": today},
-    )
-    filter_form.fields["sucursal"].queryset = _filter_sucursal_qs(request, Sucursal.objects.all())
-    if filter_form.is_valid():
-        sucursal = filter_form.cleaned_data.get("sucursal")
-        date_from = filter_form.cleaned_data.get("fecha_desde") or first_day_of_month
-        date_to = filter_form.cleaned_data.get("fecha_hasta") or today
-    else:
-        sucursal = None
-        date_from = first_day_of_month
-        date_to = today
+    filter_form, sucursales, date_from, date_to = _filtro_de_periodo(request)
 
     empresa_ids = _get_empresa_ids(request)
     detail = build_economic_rubro_detail(
         rubro_id=rubro_id,
         date_from=date_from,
         date_to=date_to,
-        sucursal=sucursal,
+        sucursales=sucursales,
         empresa_ids=empresa_ids,
     )
     summary = build_economic_period_snapshot(
         date_from=date_from,
         date_to=date_to,
-        sucursal=sucursal,
+        sucursales=sucursales,
         empresa_ids=empresa_ids,
     )
     # Contra la lista plana: si el rubro esta dentro de un grupo, en `items` ya
@@ -698,9 +713,8 @@ def economic_rubro_detail(request, rubro_id):
         (item for item in summary["rubro_items"] if item["rubro"] and item["rubro"].pk == detail["rubro"].pk),
         None,
     )
-    periodo_qs = f"fecha_desde={date_from.isoformat()}&fecha_hasta={date_to.isoformat()}"
-    if sucursal is not None:
-        periodo_qs += f"&sucursal={sucursal.pk}"
+    contexto_filtro = _contexto_del_filtro(filter_form, sucursales, date_from, date_to)
+    periodo_qs = contexto_filtro["periodo_qs"]
     grupo = detail["rubro"].grupo_de_lectura
     if grupo is not None:
         # Se vuelve al desglose del grupo, que es de donde se entro.
@@ -716,10 +730,9 @@ def economic_rubro_detail(request, rubro_id):
         {
             "detail": detail,
             "summary_item": summary_item,
-            "filter_form": filter_form,
+            **contexto_filtro,
             "back_url": back_url,
             "back_label": back_label,
-            "periodo_qs": periodo_qs,
             "puede_modificar_rubro": request.user.can_write_treasury(),
         },
     )
@@ -729,7 +742,14 @@ def _periodo_qs_de_composicion(params) -> str:
     """Filtros de la composicion del rubro que viajan ida y vuelta al
     modificar el rubro de un registro. Solo estos tres: la composicion los
     vuelve a validar con su propio formulario."""
-    return urlencode({key: params[key] for key in ("fecha_desde", "fecha_hasta", "sucursal") if params.get(key)})
+    return urlencode(
+        [
+            (key, value)
+            for key in ("fecha_desde", "fecha_hasta", "sucursal")
+            for value in params.getlist(key)
+            if value
+        ]
+    )
 
 
 @login_required
@@ -808,30 +828,16 @@ def economic_grupo_detail(request, grupo_id):
     reconcilia siempre contra la fila que se clickeo.
     """
     _require_treasury_admin(request)
-    from cashops.models import GrupoRubro, Sucursal
+    from cashops.models import GrupoRubro
 
-    today = timezone.localdate()
-    first_day_of_month = today.replace(day=1)
     grupo = get_object_or_404(GrupoRubro, pk=grupo_id)
-    filter_form = TreasuryDashboardFilterForm(
-        request.GET or None,
-        initial={"fecha_desde": first_day_of_month, "fecha_hasta": today},
-    )
-    filter_form.fields["sucursal"].queryset = _filter_sucursal_qs(request, Sucursal.objects.all())
-    if filter_form.is_valid():
-        sucursal = filter_form.cleaned_data.get("sucursal")
-        date_from = filter_form.cleaned_data.get("fecha_desde") or first_day_of_month
-        date_to = filter_form.cleaned_data.get("fecha_hasta") or today
-    else:
-        sucursal = None
-        date_from = first_day_of_month
-        date_to = today
+    filter_form, sucursales, date_from, date_to = _filtro_de_periodo(request)
 
     empresa_ids = _get_empresa_ids(request)
     summary = build_economic_period_snapshot(
         date_from=date_from,
         date_to=date_to,
-        sucursal=sucursal,
+        sucursales=sucursales,
         empresa_ids=empresa_ids,
     )
     rubro_ids = set(grupo.rubros.values_list("pk", flat=True))
@@ -844,9 +850,8 @@ def economic_grupo_detail(request, grupo_id):
         (row for row in summary["items"] if row.get("grupo") and row["grupo"].pk == grupo.pk),
         None,
     )
-    periodo_qs = f"fecha_desde={date_from.isoformat()}&fecha_hasta={date_to.isoformat()}"
-    if sucursal is not None:
-        periodo_qs += f"&sucursal={sucursal.pk}"
+    contexto_filtro = _contexto_del_filtro(filter_form, sucursales, date_from, date_to)
+    periodo_qs = contexto_filtro["periodo_qs"]
     back_url = f"{reverse('treasury:analisis')}?{periodo_qs}#devengado"
 
     return render(
@@ -857,10 +862,8 @@ def economic_grupo_detail(request, grupo_id):
             "grupo_row": grupo_row,
             "items": items,
             "economic_snapshot": summary,
-            "selected_sucursal": sucursal,
-            "filter_form": filter_form,
+            **contexto_filtro,
             "back_url": back_url,
-            "periodo_qs": periodo_qs,
         },
     )
 

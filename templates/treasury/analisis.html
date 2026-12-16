@@ -10,12 +10,12 @@
           <h1>Análisis administrativo</h1>
           <p class="muted">
             Detalle completo de Percibido y Devengado: caja, tesorería y banco.
-            {% if selected_sucursal %}Sucursal {{ selected_sucursal.nombre }}.{% else %}Vista general.{% endif %}
+            {{ sucursales_label }}.
             Corte al {{ snapshot.reference_date|date:"d/m/Y" }}.
           </p>
         </div>
         <div class="list-actions">
-          <a class="button {% if not selected_sucursal %}button-primary{% else %}button-secondary{% endif %}" href="{% url 'treasury:analisis' %}">Consolidado</a>
+          <a class="button {% if not sucursales_elegidas %}button-primary{% else %}button-secondary{% endif %}" href="{% url 'treasury:analisis' %}">Consolidado</a>
           {% for suc in sucursales %}
             <a class="button {% if selected_sucursal.pk == suc.pk %}button-primary{% else %}button-secondary{% endif %}" href="{% url 'treasury:analisis' %}?sucursal={{ suc.pk|unlocalize }}&fecha_desde={{ snapshot.date_from|date:'Y-m-d' }}&fecha_hasta={{ snapshot.date_to|date:'Y-m-d' }}">{{ suc.codigo }}</a>
           {% endfor %}
@@ -24,14 +24,7 @@
         </div>
       </div>
       <form method="get" class="stack mt-16">
-        <div class="summary-grid">
-          {% for field in filter_form %}
-            <div class="field">
-              <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-              {{ field }}
-            </div>
-          {% endfor %}
-        </div>
+        {% include "treasury/partials/filtro_periodo.html" %}
         <div class="row">
           <span class="muted">Periodo {{ snapshot.date_from|date:"d/m/Y" }} a {{ snapshot.date_to|date:"d/m/Y" }}.</span>
           <button class="button" type="submit">Aplicar periodo</button>
@@ -74,7 +67,7 @@
           Es lo que falta pagar de TODA la historia, no solo del período.
         </small>
       </div>
-      {% if not snapshot.sucursal %}
+      {% if not snapshot.sucursales %}
       <div class="summary">
         <span class="muted">Banco menos deuda pendiente</span>
         <strong>{{ snapshot.debt_vs_bank_difference|money }}</strong>
@@ -267,11 +260,11 @@
               <div class="muted mt-16">Ventas {{ item.sales_total|money }} - Gasto caja {{ item.cash_expense_total|money }} - Gasto tesoreria {{ item.treasury_expense_total|money }} - Deuda {{ item.debt_total|money }}</div>
               {% if item.grupo %}
                 <div class="mt-16">
-                  <a class="button-secondary" href="{% url 'treasury:economic_grupo_detail' item.grupo.pk %}?fecha_desde={{ economic_snapshot.date_from|date:'Y-m-d' }}&fecha_hasta={{ economic_snapshot.date_to|date:'Y-m-d' }}{% if selected_sucursal %}&sucursal={{ selected_sucursal.pk|unlocalize }}{% endif %}">Ver desglose</a>
+                  <a class="button-secondary" href="{% url 'treasury:economic_grupo_detail' item.grupo.pk %}?{{ periodo_qs }}">Ver desglose</a>
                 </div>
               {% elif item.rubro %}
                 <div class="mt-16">
-                  <a class="button-secondary" href="{% url 'treasury:economic_rubro_detail' item.rubro.pk %}?fecha_desde={{ economic_snapshot.date_from|date:'Y-m-d' }}&fecha_hasta={{ economic_snapshot.date_to|date:'Y-m-d' }}{% if selected_sucursal %}&sucursal={{ selected_sucursal.pk|unlocalize }}{% endif %}">Ver composición</a>
+                  <a class="button-secondary" href="{% url 'treasury:economic_rubro_detail' item.rubro.pk %}?{{ periodo_qs }}">Ver composición</a>
                 </div>
               {% endif %}
             </div>

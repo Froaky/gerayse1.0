@@ -227,7 +227,7 @@ class PantallaGerencialTests(LecturaGerencialBase):
             reverse("treasury:gerencial"), {**self.periodo, "vista": "percibido", "sucursal": self.centro.pk}
         )
 
-        self.assertEqual(response.context["selected_sucursal"], self.centro)
+        self.assertEqual(response.context["sucursales_elegidas"], [self.centro])
         self.assertNotContains(response, "Ingresos bancarios del período")
         self.assertContains(response, "Los créditos bancarios no se separan por sucursal")
 
@@ -312,3 +312,155 @@ class AnalisisYTesoreriaTests(LecturaGerencialBase):
         )
         response = self.client.get(reverse("treasury:dashboard"))
         self.assertEqual(response.context["saldo_caja_fuerte"], Decimal("0.00"))
+
+
+# --- Etapa 2: seleccion multiple de sucursales -------------------------------
+
+from cashops.services import register_card_sale, register_expense  # noqa: E402
+from treasury.services import build_economic_rubro_detail  # noqa: E402
+from treasury.tests_egresos_efectivo import DESDE, HASTA, EgresosEfectivoBase  # noqa: E402
+
+
+class VariasSucursalesBase(EgresosEfectivoBase):
+    """Octubre de ARMADI con tres locales (Centro, Norte y Sur) y MAPOGO (Vivre)."""
+
+    def setUp(self):
+        super().setUp()
+        self.sur = Sucursal.objects.create(codigo="SUR", nombre="Sur", razon_social="ARMADI", empresa=self.armadi)
+        self._factura(self.sur, Decimal("70.00"), "A-0002")
+        self._factura(self.norte, Decimal("55.00"), "A-0003")
+        self._egreso(self.armadi, self.sur, Decimal("45.00"), self.personal, "Sueldo Sur")
+        register_card_sale(caja=self.caja, monto=Decimal("900.00"), actor=self.operator)
+        self.todas = [self.armadi.pk, self.mapogo.pk]
+
+    def economico(self, **alcance):
+        alcance.setdefault("empresa_ids", self.todas)
+        return build_economic_period_snapshot(date_from=DESDE, date_to=HASTA, **alcance)
+
+    def financiero(self, **alcance):
+        alcance.setdefault("empresa_ids", self.todas)
+        return build_financial_period_snapshot(date_from=DESDE, date_to=HASTA, **alcance)
+
+
+class VariasSucursalesServicioTests(VariasSucursalesBase):
+    ECONOMICAS = (
+        "sales_total",
+        "cash_expense_total",
+        "treasury_expense_total",
+        "debt_period_total",
+        "debt_pending_total",
+        "expense_total",
+        "economic_result",
+    )
+    FINANCIERAS = ("cash_income", "cash_expense", "cash_net", "bank_debits", "pending_total", "central_cash_total")
+
+    def test_dos_sucursales_dan_la_suma_de_cada_una(self):
+        juntas = self.economico(sucursales=[self.centro, self.norte])
+        centro, norte = self.economico(sucursal=self.centro), self.economico(sucursal=self.norte)
+        for clave in self.ECONOMICAS:
+            self.assertEqual(juntas[clave], centro[clave] + norte[clave], clave)
+        # Hay datos de verdad: una factura de 300 en Centro, otra de 55 en Norte
+        # y un egreso de Tesoreria de 120 en Norte.
+        self.assertEqual(juntas["debt_period_total"], Decimal("355.00"))
+        self.assertEqual(juntas["treasury_expense_total"], Decimal("120.00"))
+        self.assertEqual(juntas["cash_expense_total"], Decimal("80.00"))
+
+    def test_dos_sucursales_no_son_el_consolidado(self):
+        juntas = self.economico(sucursales=[self.centro, self.norte])
+        armadi = self.economico(empresa_ids=[self.armadi.pk])
+        # Sur queda afuera: su factura de 70 y su egreso de 45.
+        self.assertEqual(armadi["expense_total"] - juntas["expense_total"], Decimal("115.00"))
+
+    def test_lo_financiero_tambien_suma_por_sucursal(self):
+        juntas = self.financiero(sucursales=[self.centro, self.sur])
+        centro, sur = self.financiero(sucursal=self.centro), self.financiero(sucursal=self.sur)
+        for clave in self.FINANCIERAS:
+            self.assertEqual(juntas[clave], centro[clave] + sur[clave], clave)
+        self.assertFalse(juntas["show_bank_credit_cards"])
+        self.assertEqual(juntas["central_cash_uncovered"], Decimal("0.00"))
+        self.assertEqual(juntas["sucursales"], [self.centro, self.sur])
+        self.assertIsNone(juntas["sucursal"])
+
+    def test_una_sola_en_la_lista_es_lo_mismo_que_la_firma_de_siempre(self):
+        lista, suelta = self.economico(sucursales=[self.norte]), self.economico(sucursal=self.norte)
+        for clave in self.ECONOMICAS:
+            self.assertEqual(lista[clave], suelta[clave], clave)
+        self.assertEqual(lista["sucursal"], self.norte)
+        self.assertTrue(lista["branch_objectives_enabled"])
+
+    def test_seleccion_vacia_es_todas_las_sucursales(self):
+        vacia, todas = self.economico(sucursales=[]), self.economico()
+        for clave in self.ECONOMICAS:
+            self.assertEqual(vacia[clave], todas[clave], clave)
+        self.assertIsNone(vacia["sucursales"])
+        self.assertTrue(self.financiero(sucursales=[])["show_bank_credit_cards"])
+
+    def test_varias_sucursales_no_habilitan_objetivos_por_local(self):
+        self.assertFalse(self.economico(sucursales=[self.centro, self.norte])["branch_objectives_enabled"])
+
+    def test_la_composicion_del_rubro_junta_las_sucursales_elegidas(self):
+        detalle = build_economic_rubro_detail(
+            rubro_id=self.verdura.pk,
+            date_from=DESDE,
+            date_to=HASTA,
+            sucursales=[self.centro, self.sur],
+            empresa_ids=self.todas,
+        )
+        sucursales = {item["sucursal"] for item in detalle["items"]}
+        self.assertEqual(sucursales, {self.centro, self.sur})
+        # Factura de 300 y gasto de caja de 80 en Centro, factura de 70 en Sur.
+        self.assertEqual(sum(item["amount"] for item in detalle["items"]), Decimal("450.00"))
+
+
+class VariasSucursalesPantallaTests(VariasSucursalesBase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.admin)
+        session = self.client.session
+        session["empresa_ids"] = [self.armadi.pk]
+        session.save()
+        self.periodo = {"fecha_desde": DESDE.isoformat(), "fecha_hasta": HASTA.isoformat()}
+
+    def test_la_lectura_gerencial_acepta_varias_sucursales(self):
+        response = self.client.get(
+            reverse("treasury:gerencial"), {**self.periodo, "sucursal": [self.centro.pk, self.norte.pk]}
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["sucursales_elegidas"], [self.centro, self.norte])
+        self.assertEqual(response.context["sucursales_label"], "Centro y Norte")
+        esperado = self.economico(sucursales=[self.centro, self.norte], empresa_ids=[self.armadi.pk])
+        self.assertEqual(response.context["economic_snapshot"]["expense_total"], esperado["expense_total"])
+        self.assertContains(response, f"sucursal={self.centro.pk}&amp;sucursal={self.norte.pk}")
+
+    def test_tildar_todas_es_lo_mismo_que_no_tildar_ninguna(self):
+        todas = [self.centro.pk, self.norte.pk, self.sur.pk]
+        response = self.client.get(reverse("treasury:gerencial"), {**self.periodo, "sucursal": todas})
+
+        self.assertIsNone(response.context["sucursales_elegidas"])
+        self.assertEqual(response.context["sucursales_label"], "Todas las sucursales")
+        sin_tildar = self.client.get(reverse("treasury:gerencial"), self.periodo)
+        self.assertEqual(
+            response.context["economic_snapshot"]["expense_total"],
+            sin_tildar.context["economic_snapshot"]["expense_total"],
+        )
+
+    def test_una_sucursal_de_otra_empresa_no_se_puede_elegir(self):
+        response = self.client.get(reverse("treasury:gerencial"), {**self.periodo, "sucursal": [self.vivre.pk]})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.context["sucursales_elegidas"])
+
+    def test_el_analisis_y_las_composiciones_respetan_la_seleccion(self):
+        elegidas = {**self.periodo, "sucursal": [self.centro.pk, self.sur.pk]}
+        analisis = self.client.get(reverse("treasury:analisis"), elegidas)
+        self.assertEqual(analisis.context["snapshot"]["sucursales"], [self.centro, self.sur])
+        self.assertNotContains(analisis, "Banco menos deuda pendiente")
+        enlace = f"{reverse('treasury:economic_rubro_detail', args=[self.verdura.pk])}?"
+        self.assertContains(analisis, enlace)
+        self.assertContains(analisis, f"sucursal={self.centro.pk}&amp;sucursal={self.sur.pk}")
+
+        composicion = self.client.get(reverse("treasury:economic_rubro_detail", args=[self.verdura.pk]), elegidas)
+        self.assertEqual(composicion.status_code, 200)
+        self.assertEqual({item["sucursal"] for item in composicion.context["detail"]["items"]}, {self.centro, self.sur})
+        self.assertContains(composicion, "Centro y Sur")

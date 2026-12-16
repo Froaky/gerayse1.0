@@ -8,21 +8,14 @@
         <h1>Composicion de {{ detail.rubro.nombre }}</h1>
         <p class="muted">
           Detalle de egresos de caja y deudas imputadas al periodo economico
-          {{ detail.period_from|date:"m/Y" }} a {{ detail.period_to|date:"m/Y" }}.
+          {{ detail.period_from|date:"m/Y" }} a {{ detail.period_to|date:"m/Y" }}. {{ sucursales_label }}.
         </p>
       </div>
       <a class="button-secondary" href="{{ back_url }}">{{ back_label|default:"Volver al análisis" }}</a>
     </div>
 
     <form method="get" class="stack" style="margin-top:16px;">
-      <div class="summary-grid">
-        {% for field in filter_form.visible_fields %}
-          <div class="field">
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-          </div>
-        {% endfor %}
-      </div>
+      {% include "treasury/partials/filtro_periodo.html" %}
       <div class="list-actions">
         <button class="button" type="submit">Actualizar detalle</button>
         <a class="button-secondary" href="{% url 'treasury:economic_rubro_detail' detail.rubro.pk %}">Limpiar</a>

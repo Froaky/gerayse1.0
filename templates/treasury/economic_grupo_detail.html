@@ -10,21 +10,14 @@
         <p class="muted">
           Los rubros que componen esta fila del periodo economico
           {{ economic_snapshot.period_from|date:"m/Y" }} a {{ economic_snapshot.period_to|date:"m/Y" }}.
-          {% if selected_sucursal %}Sucursal {{ selected_sucursal.nombre }}.{% else %}Vista consolidada.{% endif %}
+          {{ sucursales_label }}.
         </p>
       </div>
       <a class="button-secondary" href="{{ back_url }}">Volver al análisis</a>
     </div>
 
     <form method="get" class="stack" style="margin-top:16px;">
-      <div class="summary-grid">
-        {% for field in filter_form.visible_fields %}
-          <div class="field">
-            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-            {{ field }}
-          </div>
-        {% endfor %}
-      </div>
+      {% include "treasury/partials/filtro_periodo.html" %}
       <div class="list-actions">
         <button class="button" type="submit">Actualizar desglose</button>
         <a class="button-secondary" href="{% url 'treasury:economic_grupo_detail' grupo.pk %}">Limpiar</a>
