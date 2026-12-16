@@ -750,3 +750,81 @@ class ComposicionDevengadoTests(VariasSucursalesBase):
         self.client.force_login(self.operator)
         for nombre in ("treasury:composicion_gastos", "treasury:composicion_ventas"):
             self.assertEqual(self.client.get(reverse(nombre)).status_code, 403)
+
+
+# --- Etapa 2: libro de ingresos y egresos en Tesoreria ------------------------
+
+from treasury.libro_tesoreria import leer_libro_tesoreria  # noqa: E402
+
+
+class LibroTesoreriaTests(VariasSucursalesBase):
+    """ARMADI en octubre: aporte 100.000 (dia 1), pago de factura 300 (dia 5) y
+    egresos de 120 y 45 (dia 6)."""
+
+    def leer(self, **alcance):
+        alcance.setdefault("empresa_ids", [self.armadi.pk])
+        alcance.setdefault("date_from", DESDE)
+        alcance.setdefault("date_to", HASTA)
+        return leer_libro_tesoreria(**alcance)
+
+    def test_totales_y_saldo_acumulado(self):
+        libro = self.leer()
+
+        self.assertEqual(libro["total_ingresos"], Decimal("100000.00"))
+        self.assertEqual(libro["total_egresos"], Decimal("465.00"))
+        self.assertEqual(libro["neto"], Decimal("99535.00"))
+        self.assertEqual(libro["saldo_anterior"], Decimal("0.00"))
+        self.assertEqual([r.saldo for r in libro["renglones"]][0], Decimal("100000.00"))
+        self.assertEqual(libro["renglones"][-1].saldo, Decimal("99535.00"))
+        # El saldo de cierre del libro es el saldo real de la caja fuerte.
+        real = build_financial_period_snapshot(date_from=DESDE, date_to=HASTA, empresa_ids=[self.armadi.pk])
+        self.assertEqual(libro["saldo_final"], real["central_cash_total"])
+
+    def test_el_saldo_anterior_arrastra_lo_de_antes_del_periodo(self):
+        libro = self.leer(date_from=date(2026, 10, 6))
+
+        self.assertEqual(libro["saldo_anterior"], Decimal("99700.00"))
+        self.assertEqual(libro["total_egresos"], Decimal("165.00"))
+        self.assertEqual(libro["saldo_final"], Decimal("99535.00"))
+
+    def test_cada_renglon_trae_sucursal_rubro_y_proveedor(self):
+        pago = next(r for r in self.leer()["renglones"] if r.cuenta_por_pagar_id == self.factura.pk)
+
+        self.assertEqual((pago.sucursal, pago.rubro, pago.tercero), (self.centro, "Verdura", "Pare Carrito"))
+        self.assertEqual((pago.ingreso, pago.egreso), (None, Decimal("300.00")))
+
+    def test_con_sucursales_el_acumulado_arranca_en_cero(self):
+        libro = self.leer(sucursales=[self.centro, self.norte])
+
+        self.assertTrue(libro["por_sucursal"])
+        self.assertEqual(libro["total_ingresos"], Decimal("0.00"))
+        self.assertEqual(libro["total_egresos"], Decimal("420.00"))
+        self.assertEqual(libro["saldo_final"], Decimal("-420.00"))
+
+    def test_un_movimiento_anulado_no_figura(self):
+        MovimientoCajaCentral.objects.filter(concepto="Sueldo Sur").update(estado=MovimientoCajaCentral.Estado.ANULADO)
+
+        self.assertEqual(self.leer()["total_egresos"], Decimal("420.00"))
+
+    def test_la_pantalla_muestra_el_libro_y_el_filtro_no_cambia_el_saldo(self):
+        self.client.force_login(self.admin)
+        session = self.client.session
+        session["empresa_ids"] = [self.armadi.pk]
+        session.save()
+        url = reverse("treasury:dashboard")
+
+        completo = self.client.get(url, {"fecha_desde": DESDE.isoformat(), "fecha_hasta": HASTA.isoformat()})
+        self.assertContains(completo, "Ingresos y egresos de caja fuerte")
+        self.assertContains(completo, "Saldo acumulado")
+        self.assertContains(completo, "Proveedor / beneficiario")
+        self.assertContains(completo, "Pare Carrito")
+        self.assertEqual(completo.context["libro"]["neto"], Decimal("99535.00"))
+
+        filtrado = self.client.get(
+            url, {"fecha_desde": "2026-10-06", "fecha_hasta": "2026-10-06", "sucursal": [self.norte.pk]}
+        )
+        self.assertEqual(filtrado.context["libro"]["total_egresos"], Decimal("120.00"))
+        self.assertNotContains(filtrado, "Pare Carrito")
+        # El saldo de arriba es el de hoy para la empresa: no depende del filtro.
+        self.assertEqual(filtrado.context["saldo_caja_fuerte"], completo.context["saldo_caja_fuerte"])
+        self.assertEqual(filtrado.context["saldo_caja_fuerte"], Decimal("99535.00"))

@@ -742,6 +742,9 @@ def analisis(request):
     )
 
 
+TOPE_LIBRO_TESORERIA = 500
+
+
 @login_required
 def dashboard(request):
     """Tesoreria: el saldo de caja fuerte de hoy y los accesos del sector. Los
@@ -795,14 +798,32 @@ def dashboard(request):
         },
     ]
 
+    # Libro de ingresos y egresos. Su filtro no toca el saldo de arriba, que es
+    # siempre el de hoy para las empresas seleccionadas.
+    from .libro_tesoreria import leer_libro_tesoreria
+
+    filter_form, sucursales, date_from, date_to = _filtro_de_periodo(request)
+    libro = leer_libro_tesoreria(
+        date_from=date_from, date_to=date_to, empresa_ids=empresa_ids, sucursales=sucursales
+    )
+    # Con mas renglones que el tope se muestran los ultimos, que son los que
+    # llegan al saldo de cierre; los totales son siempre los del periodo entero.
+    recortado = libro["cantidad"] > TOPE_LIBRO_TESORERIA
+    renglones = libro["renglones"][-TOPE_LIBRO_TESORERIA:] if recortado else libro["renglones"]
+
     return render(
         request,
         "treasury/dashboard.html",
         {
+            **_contexto_del_filtro(filter_form, sucursales, date_from, date_to),
             "hoy": today,
             "saldo_caja_fuerte": saldo_caja_fuerte,
             "descubierto": descubierto,
             "sections": sections,
+            "libro": libro,
+            "renglones": renglones,
+            "recortado": recortado,
+            "tope": TOPE_LIBRO_TESORERIA,
         },
     )
 

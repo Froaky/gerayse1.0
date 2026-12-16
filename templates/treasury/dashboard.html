@@ -7,7 +7,10 @@
     .saldo-grid .summary { padding: 18px; gap: 8px; }
     .saldo-grid .summary strong { font-size: 1.7rem; }
     .summary--destacado { background: var(--accent-soft); border-color: var(--accent); }
+    .libro-tabla .saldo { font-weight: 600; }
+    .libro-tabla .libro-anterior td { color: var(--muted); font-style: italic; }
   </style>
+  {% include "treasury/partials/composicion_estilos.html" %}
   <section class="hero">
     <div class="card">
       <div class="row">
@@ -48,5 +51,109 @@
         </a>
       {% endfor %}
     </div>
+  </section>
+
+  <section class="card" id="libro" style="margin-top:16px;">
+    <div class="row">
+      <div>
+        <h2>Ingresos y egresos de caja fuerte</h2>
+        <p class="muted">
+          Del {{ date_from|date:"d/m/Y" }} al {{ date_to|date:"d/m/Y" }}. {{ sucursales_label }}.
+          Las fechas y las sucursales cambian esta tabla, no el saldo de caja fuerte de arriba.
+        </p>
+      </div>
+      <span class="badge">{{ libro.cantidad }}</span>
+    </div>
+    <form method="get" action="#libro" class="stack" style="margin-top:16px;">
+      {% include "treasury/partials/filtro_periodo.html" %}
+      <div class="list-actions">
+        <button class="button" type="submit">Aplicar</button>
+      </div>
+    </form>
+    <div class="summary-grid" style="margin-top:16px;">
+      <div class="summary">
+        <span class="muted">Total de ingresos</span>
+        <strong>{{ libro.total_ingresos|money }}</strong>
+      </div>
+      <div class="summary">
+        <span class="muted">Total de egresos</span>
+        <strong>{{ libro.total_egresos|money }}</strong>
+      </div>
+      <div class="summary">
+        <span class="muted">Neto del período</span>
+        <strong>{{ libro.neto|money }}</strong>
+        <small class="muted">Ingresos menos egresos</small>
+      </div>
+    </div>
+    {% if libro.por_sucursal %}
+      <p class="muted composicion-nota">
+        Con sucursales elegidas, el saldo acumulado arranca en cero y muestra el neto de esos locales. No figuran los
+        movimientos que son de la empresa y no de un local (aportes, depósitos y retiros del banco).
+      </p>
+    {% endif %}
+    {% if recortado %}
+      <p class="muted composicion-nota">
+        Se muestran los últimos {{ tope }} de {{ libro.cantidad }} movimientos. Acote las fechas para ver los anteriores;
+        los totales son siempre los del período completo.
+      </p>
+    {% endif %}
+    {% if renglones %}
+      <div class="composicion-tabla-wrap">
+        <table class="composicion-tabla libro-tabla">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Sucursal</th>
+              <th>Concepto</th>
+              <th>Rubro</th>
+              <th>Proveedor / beneficiario</th>
+              <th class="num">Ingresos</th>
+              <th class="num">Egresos</th>
+              <th class="num">Saldo acumulado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% if not recortado and not libro.por_sucursal %}
+              <tr class="libro-anterior">
+                <td colspan="7">Saldo anterior al {{ date_from|date:"d/m/Y" }}</td>
+                <td class="num saldo">{{ libro.saldo_anterior|money }}</td>
+              </tr>
+            {% endif %}
+            {% for renglon in renglones %}
+              <tr>
+                <td class="fecha">{{ renglon.fecha|date:"d/m/Y" }}</td>
+                <td>{% if renglon.sucursal %}{{ renglon.sucursal.nombre }}{% else %}—{% endif %}</td>
+                <td>{{ renglon.concepto }}<br><small class="muted">{{ renglon.tipo }}</small></td>
+                <td>{{ renglon.rubro|default:"—" }}</td>
+                <td>
+                  {% if renglon.cuenta_por_pagar_id %}
+                    <a href="{% url 'treasury:cuentas_por_pagar_detail' renglon.cuenta_por_pagar_id %}">{{ renglon.tercero }}</a>
+                  {% else %}
+                    {{ renglon.tercero|default:"—" }}
+                  {% endif %}
+                </td>
+                <td class="num">{% if renglon.ingreso %}{{ renglon.ingreso|money }}{% endif %}</td>
+                <td class="num">{% if renglon.egreso %}{{ renglon.egreso|money }}{% endif %}</td>
+                <td class="num saldo">{{ renglon.saldo|money }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5">Totales del período</td>
+              <td class="num">{{ libro.total_ingresos|money }}</td>
+              <td class="num">{{ libro.total_egresos|money }}</td>
+              <td class="num">{{ libro.saldo_final|money }}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted" style="margin-top:16px;">No hay movimientos de caja fuerte para este período.</p>
+    {% endif %}
+    <p class="muted composicion-nota">
+      Para cargar o anular un movimiento, use
+      <a href="{% url 'treasury:central_cash_list' %}" style="text-decoration:underline;">Efectivo central</a>.
+    </p>
   </section>
 {% endblock %}
