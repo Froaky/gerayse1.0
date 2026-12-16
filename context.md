@@ -20,8 +20,12 @@ Last updated: 2026-12-16
   Percibido = cajas de sucursales + Tesoreria (caja fuerte), sin duplicar. Quedan afuera:
   APERTURA y traspasos entre cajas del mismo local; del lado de la boveda, INGRESO_CAJA y todo
   movimiento con `caja_cierre` (ya esta contado en la caja). Sin sucursales elegidas tampoco
-  cuentan las transferencias entre locales. Depositos y retiros de banco SI cuentan (son efectivo
-  que sale/entra; del otro lado son credito/debito bancario). Por sucursal, el pago de una
+  cuentan las transferencias entre locales. Depositos y retiros de banco van APARTE (definicion
+  de la administracion, 16/12): no estan en "Caja ingresos" ni en "Caja egresos" (los inflaban)
+  y si en "Caja neto", para que coincida con el arqueo: neto = ingresos - egresos - depositos +
+  retiros (`depositos_banco`, `retiros_banco`, `hay_banco`). En la composicion figuran solo en
+  la lista completa (la de Caja neto), con su renglon al pie. El libro de Tesoreria NO cambio:
+  ahi el deposito sigue siendo un egreso de la caja fuerte. Por sucursal, el pago de una
   factura va al local de la factura. Composicion: `treasury:composicion_efectivo`
   (`?sentido=ingreso|egreso`), con subtotales por origen y por rubro o clase de movimiento.
   `cash_income/cash_expense/cash_net` del snapshot financiero NO cambiaron (los usa Analisis).
@@ -54,12 +58,12 @@ Last updated: 2026-12-16
   con las columnas del pedido; los egresos de Tesoreria sin factura no tienen beneficiario cargado.
 - Topes de pantalla: composiciones 1500 filas (ventas de un mes de varios locales lo supera: se
   avisa y los totales son del periodo completo). Sin exportar a Excel (no se pidio).
-- SIGUEN ABIERTOS los dos supuestos de la etapa 1 (descubierto resta del total; pendiente de
-  acreditacion del mes en curso) y uno nuevo: que los depositos al banco cuenten como "Caja
-  egresos" (y los retiros como ingresos).
+- Supuestos CERRADOS con la administracion (16/12): el descubierto resta del Total de
+  disponibilidades; el pendiente de acreditacion es el del mes en curso, al momento de la
+  consulta; los depositos y retiros de banco van aparte (ver Efectivo consolidado).
 - Pendiente: capturas nuevas de la guia de tesoreria (`/docs/`) y la novedad en
   `ayuda/novedades.py` al pasar a main.
-- Tests: `treasury.tests_lectura_gerencial` (57) y `treasury.tests_venta_interna` (+6).
+- Tests: `treasury.tests_lectura_gerencial` (60) y `treasury.tests_venta_interna` (+6).
 
 ### Lectura gerencial, etapa 1: Inicio, Devengado/Percibido y Tesoreria (2026-12-16)
 

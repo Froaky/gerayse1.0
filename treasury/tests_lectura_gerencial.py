@@ -524,8 +524,7 @@ class EfectivoConsolidadoTests(VariasSucursalesBase):
         saldo = build_financial_period_snapshot(date_from=DESDE, date_to=HASTA, empresa_ids=[self.armadi.pk])
         self.assertEqual(saldo["central_cash_total"], Decimal("100000.00") - Decimal("465.00") + Decimal("920.00"))
 
-    def test_depositos_y_retiros_del_banco_si_cuentan(self):
-        antes = self.totales()
+    def mover_con_el_banco(self):
         for tipo, monto in (
             (MovimientoCajaCentral.Tipo.DEPOSITO_BANCO, "5000.00"),
             (MovimientoCajaCentral.Tipo.RETIRO_BANCO, "700.00"),
@@ -533,9 +532,56 @@ class EfectivoConsolidadoTests(VariasSucursalesBase):
             register_central_cash_movement(
                 empresa=self.armadi, tipo=tipo, monto=Decimal(monto), concepto="Banco", fecha=date(2026, 10, 9), actor=self.admin
             )
+
+    def test_depositos_y_retiros_del_banco_van_aparte(self):
+        antes = self.totales()
+        self.assertFalse(antes["hay_banco"])
+        self.mover_con_el_banco()
         despues = self.totales()
-        self.assertEqual(despues["egresos"] - antes["egresos"], Decimal("5000.00"))
-        self.assertEqual(despues["ingresos"] - antes["ingresos"], Decimal("700.00"))
+        # No inflan Caja ingresos ni Caja egresos...
+        self.assertEqual(despues["egresos"], antes["egresos"])
+        self.assertEqual(despues["ingresos"], antes["ingresos"])
+        self.assertEqual(despues["egresos_tesoreria"], antes["egresos_tesoreria"])
+        self.assertEqual(despues["depositos_banco"], Decimal("5000.00"))
+        self.assertEqual(despues["retiros_banco"], Decimal("700.00"))
+        self.assertTrue(despues["hay_banco"])
+        # ...pero el neto si los cuenta: es lo que vario el efectivo (arqueo).
+        self.assertEqual(despues["neto"] - antes["neto"], Decimal("-4300.00"))
+        self.assertEqual(
+            despues["neto"],
+            despues["ingresos"] - despues["egresos"] - despues["depositos_banco"] + despues["retiros_banco"],
+        )
+
+    def test_el_neto_de_tesoreria_coincide_con_lo_que_vario_la_caja_fuerte(self):
+        """Sin cajas de por medio, Caja neto es la variacion del saldo de la caja fuerte."""
+        self.mover_con_el_banco()
+        saldo = build_financial_period_snapshot(date_from=DESDE, date_to=HASTA, empresa_ids=[self.armadi.pk])
+        totales = self.totales()
+        neto_de_tesoreria = (
+            totales["ingresos_tesoreria"] - totales["egresos_tesoreria"] - totales["depositos_banco"] + totales["retiros_banco"]
+        )
+        self.assertEqual(neto_de_tesoreria, saldo["central_cash_total"])
+
+    def test_la_composicion_muestra_el_banco_solo_en_la_lista_completa(self):
+        self.mover_con_el_banco()
+        completa = self.leer()
+        self.assertTrue(completa["hay_banco"])
+        self.assertEqual(completa["total_depositos"], Decimal("5000.00"))
+        self.assertEqual(completa["total_retiros"], Decimal("700.00"))
+        self.assertEqual(completa["total_egresos"], completa["totales"]["egresos"])
+        self.assertEqual(completa["total_ingresos"], completa["totales"]["ingresos"])
+        self.assertEqual(sum(1 for m in completa["movimientos"] if m.con_banco), 2)
+        self.assertNotIn("Depósito en Banco", {fila["rubro"] for fila in completa["por_rubro"]})
+        self.assertEqual(
+            sum(fila["egresos"] for fila in completa["por_origen"]), completa["total_egresos"]
+        )
+
+        egresos = self.leer(sentido=EGRESO)
+        self.assertFalse(egresos["hay_banco"])
+        self.assertFalse(any(m.con_banco for m in egresos["movimientos"]))
+        self.assertEqual(egresos["total_egresos"], Decimal("545.00"))
+        self.assertEqual(egresos["total_depositos"], Decimal("0.00"))
+        self.assertFalse(any(m.con_banco for m in self.leer(sentido=INGRESO)["movimientos"]))
 
     def test_las_transferencias_entre_cajas_no_son_ingreso_ni_egreso(self):
         antes = self.totales()
@@ -617,6 +663,19 @@ class EfectivoConsolidadoTests(VariasSucursalesBase):
         self.assertContains(composicion, "Composición de Caja egresos")
         self.assertContains(composicion, "Pare Carrito")
         self.assertContains(composicion, reverse("treasury:egresos_efectivo"))
+
+        # Sin movimientos con el banco no aparece el renglon aparte; con ellos, si.
+        self.assertNotContains(percibido, "Depósitos y retiros del banco")
+        self.mover_con_el_banco()
+        percibido = self.client.get(reverse("treasury:gerencial"), {**periodo, "vista": "percibido"})
+        self.assertEqual(percibido.context["efectivo"]["egresos"], Decimal("545.00"))
+        self.assertContains(percibido, "Depósitos y retiros del banco")
+        self.assertContains(percibido, "Depósitos al banco")
+        neto = self.client.get(reverse("treasury:composicion_efectivo"), periodo)
+        self.assertContains(neto, "Depósitos y retiros del banco (no son ingreso ni egreso)")
+        self.assertContains(neto, "Caja neto del período")
+        solo_egresos = self.client.get(reverse("treasury:composicion_efectivo"), {**periodo, "sentido": "egreso"})
+        self.assertNotContains(solo_egresos, "Caja neto del período")
 
     def test_el_cajero_no_ve_la_composicion(self):
         self.client.force_login(self.operator)

@@ -39,13 +39,21 @@
       <div class="summary">
         <span class="muted">Caja neto</span>
         <strong>{{ lectura.totales.neto|money }}</strong>
-        <small class="muted">Ingresos menos egresos del período</small>
+        <small class="muted">{% if lectura.totales.hay_banco %}Ingresos menos egresos, menos depósitos al banco más retiros{% else %}Ingresos menos egresos del período{% endif %}</small>
       </div>
+      {% if lectura.totales.hay_banco %}
+        <div class="summary">
+          <span class="muted">Depósitos al banco</span>
+          <strong>{{ lectura.totales.depositos_banco|money }}</strong>
+          <small class="muted">Retiros del banco {{ lectura.totales.retiros_banco|money }} · No son egreso ni ingreso</small>
+        </div>
+      {% endif %}
     </div>
     <p class="muted composicion-nota">
       No se cuenta dos veces la plata que pasa de una caja a la caja fuerte ni la que pasa entre cajas del mismo local.
       {% if not sucursales_elegidas %}Al consultar todas las sucursales tampoco se cuentan las transferencias entre locales.{% endif %}
-      Los depósitos y retiros del banco sí figuran: es efectivo que salió o entró.
+      Los depósitos y retiros del banco no se cuentan como egreso ni como ingreso: es efectivo que cambia de lugar.
+      Sí están en Caja neto, para que coincida con el arqueo.
     </p>
   </section>
 
@@ -63,6 +71,9 @@
         </tbody>
         <tfoot>
           <tr><td>Total</td><td class="num">{{ lectura.total_ingresos|money }}</td><td class="num">{{ lectura.total_egresos|money }}</td></tr>
+          {% if lectura.hay_banco %}
+            <tr><td>Depósitos y retiros del banco (aparte)</td><td class="num">{{ lectura.total_retiros|money }}</td><td class="num">{{ lectura.total_depositos|money }}</td></tr>
+          {% endif %}
         </tfoot>
       </table>
     </div>
@@ -142,11 +153,24 @@
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="6">Total{% if recortado %} del período{% endif %}</td>
+              <td colspan="6">{% if lectura.hay_banco %}Ingresos y egresos{% else %}Total{% endif %}{% if recortado %} del período{% endif %}</td>
               <td class="num">{{ lectura.total_ingresos|money }}</td>
               <td class="num">{{ lectura.total_egresos|money }}</td>
               <td></td>
             </tr>
+            {% if lectura.hay_banco %}
+              <tr>
+                <td colspan="6">Depósitos y retiros del banco (no son ingreso ni egreso)</td>
+                <td class="num">{{ lectura.total_retiros|money }}</td>
+                <td class="num">{{ lectura.total_depositos|money }}</td>
+                <td></td>
+              </tr>
+              <tr>
+                <td colspan="6">Caja neto del período</td>
+                <td class="num" colspan="2">{{ lectura.totales.neto|money }}</td>
+                <td></td>
+              </tr>
+            {% endif %}
           </tfoot>
         </table>
       </div>

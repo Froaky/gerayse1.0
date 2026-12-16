@@ -24,6 +24,15 @@
     .kpi-bloque + .kpi-bloque { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
     .kpi-bloque__titulo strong { display: block; font-size: 1rem; letter-spacing: 0.04em; }
     .kpi-bloque__titulo span { color: var(--muted); font-size: 0.84rem; }
+    .kpi-banco {
+      grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center;
+      justify-content: space-between; padding: 12px 16px; border: 1px dashed var(--line-strong); border-radius: 8px;
+    }
+    .kpi-banco > div { display: grid; gap: 2px; flex: 1 1 280px; }
+    .kpi-banco > div span { color: var(--muted); font-size: 0.84rem; }
+    .kpi-banco dl { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; }
+    .kpi-banco dt { color: var(--muted); font-size: 0.82rem; }
+    .kpi-banco dd { margin: 0; font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
     .margen-barra { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--line); }
     .margen-barra__gastos { background: var(--muted); }
     .margen-barra__margen { background: var(--accent); }
@@ -160,9 +169,21 @@
           <a class="summary summary--destacado" href="{{ efectivo_url }}">
             <span class="muted">Caja neto</span>
             <strong>{{ efectivo.neto|money }}</strong>
-            <small class="muted">Ingresos menos egresos</small>
+            <small class="muted">{% if efectivo.hay_banco %}Ingresos menos egresos, menos depósitos al banco más retiros{% else %}Ingresos menos egresos{% endif %}</small>
             <span class="kpi-link">Ver composición →</span>
           </a>
+          {% if efectivo.hay_banco %}
+            <div class="kpi-banco">
+              <div>
+                <strong>Depósitos y retiros del banco</strong>
+                <span>No se cuentan como ingreso ni como egreso: es efectivo que cambia de lugar. Sí están en Caja neto, para que coincida con el arqueo.</span>
+              </div>
+              <dl>
+                <div><dt>Depósitos al banco</dt><dd>{{ efectivo.depositos_banco|money }}</dd></div>
+                <div><dt>Retiros del banco</dt><dd>{{ efectivo.retiros_banco|money }}</dd></div>
+              </dl>
+            </div>
+          {% endif %}
         </div>
       </div>
       <div class="kpi-bloque">
