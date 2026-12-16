@@ -45,6 +45,13 @@ Last updated: 2026-12-16
   real anterior y cierra en el saldo real; con sucursales arranca en cero. Muestra el saldo REAL
   (puede ser negativo). El filtro no toca el saldo de arriba. Tope 500 renglones (los ultimos).
   Altas y anulaciones siguen en Efectivo central.
+- Repaso contra el PDF (16/12): "rubro y subrubro" = grupo de rubros y rubro (la composicion de
+  gastos muestra el grupo sobre el rubro y un subtotal por grupo cuando hay rubros agrupados); el
+  origen de los fondos se llama "Banco", "Tesoreria" o "Caja de sucursal", como en el pedido; el
+  libro cierra con el neto al pie. NO cubierto: con sucursales elegidas Percibido muestra 4
+  cuadros y no 6 (Creditos y Banco neto no se separan por sucursal, regla previa
+  `show_bank_credit_cards`); "Ver composicion" del Margen va a Analisis por rubro, no a una lista
+  con las columnas del pedido; los egresos de Tesoreria sin factura no tienen beneficiario cargado.
 - Topes de pantalla: composiciones 1500 filas (ventas de un mes de varios locales lo supera: se
   avisa y los totales son del periodo completo). Sin exportar a Excel (no se pidio).
 - SIGUEN ABIERTOS los dos supuestos de la etapa 1 (descubierto resta del total; pendiente de

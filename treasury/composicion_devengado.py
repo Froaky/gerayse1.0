@@ -33,7 +33,8 @@ from .services import (
 
 CERO = Decimal("0.00")
 CAJA_SUCURSAL = "Caja de sucursal"
-CAJA_FUERTE = "Caja fuerte"
+# Los nombres del pedido: "Banco, Tesoreria o Caja de Sucursal".
+CAJA_FUERTE = "Tesorería"
 BANCO = "Banco"
 SIN_PAGO = "Sin pagar"
 SIN_MOVIMIENTO = "Sin movimiento de fondos"
@@ -53,9 +54,16 @@ class FilaGasto:
     origen_fondos: str
     medio_pago: str
     comprobante: str
+    # El grupo del rubro (MATERIA PRIMA, etc.), cuando el rubro tiene uno. Para
+    # la administracion el grupo es el "rubro" y el rubro, el "subrubro".
+    grupo: str = ""
     # Para armar el enlace en pantalla sin que este modulo conozca las URLs.
     caja_id: int | None = None
     cuenta_por_pagar_id: int | None = None
+
+
+def _grupo_de(rubro) -> str:
+    return rubro.grupo.nombre if rubro.grupo_id else ""
 
 
 @dataclass(frozen=True)
@@ -183,7 +191,9 @@ def leer_gastos_del_periodo(
         eliminado = internas.aggregate(total=Sum("importe_total"))["total"] or CERO
         facturas = facturas.exclude(pk__in=internas.values("pk"))
 
-    facturas = facturas.select_related("proveedor", "sucursal", "categoria__rubro_operativo").prefetch_related("pagos")
+    facturas = facturas.select_related(
+        "proveedor", "sucursal", "categoria__rubro_operativo__grupo"
+    ).prefetch_related("pagos")
     for factura in facturas.order_by("fecha_emision", "id"):
         fecha_pago, origen, medio = _datos_del_pago(factura)
         filas.append(
@@ -199,6 +209,7 @@ def leer_gastos_del_periodo(
                 origen_fondos=origen,
                 medio_pago=medio,
                 comprobante=factura.referencia_comprobante or f"Factura #{factura.pk}",
+                grupo=_grupo_de(factura.categoria.rubro_operativo),
                 cuenta_por_pagar_id=factura.pk,
             )
         )
@@ -216,7 +227,7 @@ def leer_gastos_del_periodo(
             .exclude(caja__validacion_estado__in=Caja.VALIDACION_BLOQUEA_TOTALES)
         )
         gastos_de_caja = _por_alcance(gastos_de_caja, "caja__sucursal", **alcance)
-        for gasto in gastos_de_caja.select_related("caja__sucursal", "rubro_operativo").order_by(
+        for gasto in gastos_de_caja.select_related("caja__sucursal", "rubro_operativo__grupo").order_by(
             "caja__fecha_operativa", "id"
         ):
             filas.append(
@@ -232,6 +243,7 @@ def leer_gastos_del_periodo(
                     origen_fondos=CAJA_SUCURSAL,
                     medio_pago="Efectivo",
                     comprobante=f"Caja #{gasto.caja_id}",
+                    grupo=_grupo_de(gasto.rubro_operativo),
                     caja_id=gasto.caja_id,
                 )
             )
@@ -245,7 +257,7 @@ def leer_gastos_del_periodo(
             )
         )
         de_caja_fuerte = _por_alcance(de_caja_fuerte, "sucursal_gasto", **alcance)
-        for egreso in de_caja_fuerte.select_related("sucursal_gasto", "rubro_operativo").order_by("fecha", "id"):
+        for egreso in de_caja_fuerte.select_related("sucursal_gasto", "rubro_operativo__grupo").order_by("fecha", "id"):
             filas.append(
                 FilaGasto(
                     fecha=egreso.fecha,
@@ -259,6 +271,7 @@ def leer_gastos_del_periodo(
                     origen_fondos=CAJA_FUERTE,
                     medio_pago="Efectivo",
                     comprobante=f"Movimiento #{egreso.pk}",
+                    grupo=_grupo_de(egreso.rubro_operativo),
                 )
             )
 
@@ -266,7 +279,7 @@ def leer_gastos_del_periodo(
             MovimientoBancario.objects.filter(periodo_pago__gte=period_from, periodo_pago__lt=period_end_exclusive)
         )
         de_banco = _por_alcance(de_banco, "sucursal_gasto", **alcance)
-        for debito in de_banco.select_related("sucursal_gasto", "rubro_operativo", "proveedor", "cuenta_bancaria").order_by(
+        for debito in de_banco.select_related("sucursal_gasto", "rubro_operativo__grupo", "proveedor", "cuenta_bancaria").order_by(
             "fecha", "id"
         ):
             filas.append(
@@ -282,6 +295,7 @@ def leer_gastos_del_periodo(
                     origen_fondos=BANCO,
                     medio_pago=debito.get_clase_display(),
                     comprobante=debito.referencia or f"Movimiento #{debito.pk}",
+                    grupo=_grupo_de(debito.rubro_operativo),
                 )
             )
 
@@ -296,6 +310,8 @@ def leer_gastos_del_periodo(
         "total": sum((fila.importe for fila in filas), CERO),
         "eliminado": eliminado,
         "por_rubro": _subtotales(filas, lambda fila: fila.rubro),
+        # Solo si hay rubros agrupados; los que no tienen grupo van con su nombre.
+        "por_grupo": _subtotales(filas, lambda fila: fila.grupo or fila.rubro) if any(f.grupo for f in filas) else [],
         "por_origen": _subtotales(filas, lambda fila: fila.origen_fondos),
     }
 

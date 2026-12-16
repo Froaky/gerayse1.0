@@ -145,6 +145,11 @@
               <td class="num">{{ libro.total_egresos|money }}</td>
               <td class="num">{{ libro.saldo_final|money }}</td>
             </tr>
+            <tr>
+              <td colspan="5">Neto del período (ingresos menos egresos)</td>
+              <td class="num" colspan="2">{{ libro.neto|money }}</td>
+              <td></td>
+            </tr>
           </tfoot>
         </table>
       </div>

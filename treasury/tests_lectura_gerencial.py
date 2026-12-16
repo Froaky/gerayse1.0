@@ -708,7 +708,7 @@ class ComposicionDevengadoTests(VariasSucursalesBase):
         pagada = por_comprobante["A-0001"]
         self.assertEqual(pagada.estado_pago, "Pagada")
         self.assertEqual(pagada.fecha_pago, date(2026, 10, 5))
-        self.assertEqual((pagada.origen_fondos, pagada.medio_pago), ("Caja fuerte", "Efectivo"))
+        self.assertEqual((pagada.origen_fondos, pagada.medio_pago), ("Tesorería", "Efectivo"))
         self.assertEqual((pagada.proveedor, pagada.rubro, pagada.sucursal), ("Pare Carrito", "Verdura", self.centro))
 
         pendiente = por_comprobante["A-0002"]
@@ -719,8 +719,27 @@ class ComposicionDevengadoTests(VariasSucursalesBase):
         self.assertEqual((de_caja.origen_fondos, de_caja.importe), ("Caja de sucursal", Decimal("80.00")))
         origenes = {grupo["nombre"]: grupo["total"] for grupo in lectura["por_origen"]}
         # Egresos de Tesoreria (120 y 45) y la factura pagada en efectivo (300).
-        self.assertEqual(origenes["Caja fuerte"], Decimal("465.00"))
+        self.assertEqual(origenes["Tesorería"], Decimal("465.00"))
         self.assertEqual(origenes["Sin pagar"], Decimal("125.00"))
+
+    def test_el_gasto_muestra_el_grupo_del_rubro_y_su_subtotal(self):
+        from cashops.models import GrupoRubro
+
+        sin_grupos = leer_gastos_del_periodo(date_from=DESDE, date_to=HASTA, empresa_ids=[self.armadi.pk])
+        self.assertEqual(sin_grupos["por_grupo"], [])
+
+        materia_prima = GrupoRubro.objects.create(nombre="MATERIA PRIMA")
+        self.verdura.grupo = materia_prima
+        self.verdura.save()
+        lectura = leer_gastos_del_periodo(date_from=DESDE, date_to=HASTA, empresa_ids=[self.armadi.pk])
+
+        factura = next(fila for fila in lectura["filas"] if fila.comprobante == "A-0001")
+        self.assertEqual((factura.grupo, factura.rubro), ("MATERIA PRIMA", "Verdura"))
+        grupos = {grupo["nombre"]: grupo["total"] for grupo in lectura["por_grupo"]}
+        # Verdura: facturas de 300, 70 y 55 y el gasto de caja de 80. Personal no tiene grupo.
+        self.assertEqual(grupos["MATERIA PRIMA"], Decimal("505.00"))
+        self.assertEqual(grupos["Personal"], Decimal("165.00"))
+        self.assertEqual(sum(grupos.values()), lectura["total"])
 
     def test_las_pantallas_abren_y_el_cuadro_lleva_a_cada_una(self):
         self.client.force_login(self.admin)
@@ -817,6 +836,7 @@ class LibroTesoreriaTests(VariasSucursalesBase):
         self.assertContains(completo, "Ingresos y egresos de caja fuerte")
         self.assertContains(completo, "Saldo acumulado")
         self.assertContains(completo, "Proveedor / beneficiario")
+        self.assertContains(completo, "Neto del período (ingresos menos egresos)")
         self.assertContains(completo, "Pare Carrito")
         self.assertEqual(completo.context["libro"]["neto"], Decimal("99535.00"))
 

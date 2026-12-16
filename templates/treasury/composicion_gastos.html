@@ -46,6 +46,19 @@
   {% if lectura.filas %}
     <section class="card" style="margin-top:16px;">
       <h2>Subtotales por rubro y por origen de los fondos</h2>
+      {% if lectura.por_grupo %}
+        <div class="composicion-tabla-wrap">
+          <table class="composicion-tabla">
+            <thead><tr><th>Grupo de rubros</th><th class="num">Importe</th><th class="num">Comprobantes</th></tr></thead>
+            <tbody>
+              {% for grupo in lectura.por_grupo %}
+                <tr><td>{{ grupo.nombre }}</td><td class="num">{{ grupo.total|money }}</td><td class="num">{{ grupo.cantidad }}</td></tr>
+              {% endfor %}
+            </tbody>
+            <tfoot><tr><td>Total</td><td class="num">{{ lectura.total|money }}</td><td class="num">{{ lectura.cantidad }}</td></tr></tfoot>
+          </table>
+        </div>
+      {% endif %}
       <div class="composicion-tabla-wrap">
         <table class="composicion-tabla">
           <thead><tr><th>Rubro</th><th class="num">Importe</th><th class="num">Comprobantes</th></tr></thead>
@@ -94,7 +107,7 @@
               <th>Sucursal</th>
               <th>Concepto</th>
               <th>Rubro</th>
-              <th>Proveedor</th>
+              <th>Proveedor / beneficiario</th>
               <th class="num">{% if lectura.solo_pendientes %}Saldo{% else %}Importe{% endif %}</th>
               <th>Estado de pago</th>
               <th>Fecha de pago</th>
@@ -109,7 +122,7 @@
                 <td class="fecha">{{ fila.fecha|date:"d/m/Y" }}</td>
                 <td>{% if fila.sucursal %}{{ fila.sucursal.nombre }}{% else %}—{% endif %}</td>
                 <td>{{ fila.concepto }}</td>
-                <td>{{ fila.rubro }}</td>
+                <td>{% if fila.grupo %}<small class="muted">{{ fila.grupo }}</small><br>{% endif %}{{ fila.rubro }}</td>
                 <td>{{ fila.proveedor|default:"—" }}</td>
                 <td class="num">{{ fila.importe|money }}</td>
                 <td>{{ fila.estado_pago }}</td>
