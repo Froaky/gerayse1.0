@@ -579,6 +579,9 @@ def gerencial(request):
                 "economic_snapshot": economic_snapshot,
                 "barra_margen": barra_margen,
                 "barra_gastos": 100 - barra_margen,
+                "ventas_url": f"{reverse('treasury:composicion_ventas')}?{periodo_qs}",
+                "gastos_url": f"{reverse('treasury:composicion_gastos')}?{periodo_qs}",
+                "deuda_url": f"{reverse('treasury:composicion_gastos')}?pendientes=1&{periodo_qs}",
             }
         )
     else:
@@ -641,6 +644,62 @@ def composicion_efectivo(request):
                 f"{reverse('treasury:egresos_efectivo')}?"
                 f"{_periodo_qs(date_from, date_to, sucursales if sucursales and len(sucursales) == 1 else None)}"
             ),
+        },
+    )
+
+
+@login_required
+def composicion_gastos(request):
+    """De donde salen "Gastos del periodo" y "Deuda pendiente sin pagar" de Devengado."""
+    _require_treasury_admin(request)
+    from .composicion_devengado import leer_gastos_del_periodo
+
+    filter_form, sucursales, date_from, date_to = _filtro_de_periodo(request)
+    lectura = leer_gastos_del_periodo(
+        date_from=date_from,
+        date_to=date_to,
+        empresa_ids=_get_empresa_ids(request),
+        sucursales=sucursales,
+        solo_pendientes=request.GET.get("pendientes") == "1",
+    )
+    contexto_filtro = _contexto_del_filtro(filter_form, sucursales, date_from, date_to)
+    return render(
+        request,
+        "treasury/composicion_gastos.html",
+        {
+            **contexto_filtro,
+            "lectura": lectura,
+            "titulo": "Deuda pendiente sin pagar" if lectura["solo_pendientes"] else "Gastos del período",
+            "filas": lectura["filas"][:TOPE_COMPOSICION],
+            "recortado": lectura["cantidad"] > TOPE_COMPOSICION,
+            "tope": TOPE_COMPOSICION,
+            "back_url": f"{reverse('treasury:gerencial')}?{contexto_filtro['periodo_qs']}",
+            "analisis_url": f"{reverse('treasury:analisis')}?{contexto_filtro['periodo_qs']}",
+        },
+    )
+
+
+@login_required
+def composicion_ventas(request):
+    """De donde sale "Ventas del periodo" de Devengado."""
+    _require_treasury_admin(request)
+    from .composicion_devengado import leer_ventas_del_periodo
+
+    filter_form, sucursales, date_from, date_to = _filtro_de_periodo(request)
+    lectura = leer_ventas_del_periodo(
+        date_from=date_from, date_to=date_to, empresa_ids=_get_empresa_ids(request), sucursales=sucursales
+    )
+    contexto_filtro = _contexto_del_filtro(filter_form, sucursales, date_from, date_to)
+    return render(
+        request,
+        "treasury/composicion_ventas.html",
+        {
+            **contexto_filtro,
+            "lectura": lectura,
+            "filas": lectura["filas"][:TOPE_COMPOSICION],
+            "recortado": lectura["cantidad"] > TOPE_COMPOSICION,
+            "tope": TOPE_COMPOSICION,
+            "back_url": f"{reverse('treasury:gerencial')}?{contexto_filtro['periodo_qs']}",
         },
     )
 

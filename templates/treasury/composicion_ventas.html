@@ -1,0 +1,127 @@
+{% extends "treasury/layout.html" %}
+{% load treasury_tags %}
+{% block title %}Composición de Ventas del período | Gerayse{% endblock %}
+{% block content %}
+  {% include "treasury/partials/composicion_estilos.html" %}
+  <section class="card">
+    <div class="row">
+      <div>
+        <h1>Composición de Ventas del período</h1>
+        <p class="muted">
+          Ventas de las cajas por cualquier medio de cobro, del {{ date_from|date:"d/m/Y" }} al {{ date_to|date:"d/m/Y" }}.
+          {{ sucursales_label }}.
+        </p>
+      </div>
+      <a class="button-secondary" href="{{ back_url }}">Volver a Devengado</a>
+    </div>
+    <form method="get" class="stack" style="margin-top:16px;">
+      {% include "treasury/partials/filtro_periodo.html" %}
+      <div class="list-actions">
+        <button class="button" type="submit">Actualizar</button>
+      </div>
+    </form>
+    <div class="summary-grid" style="margin-top:16px;">
+      <div class="summary">
+        <span class="muted">Ventas del período</span>
+        <strong>{{ lectura.total|money }}</strong>
+        <small class="muted">{{ lectura.cantidad }} renglon{{ lectura.cantidad|pluralize:"es" }}</small>
+      </div>
+    </div>
+    {% if lectura.eliminado %}
+      <p class="muted composicion-nota">
+        No se cuentan {{ lectura.eliminado|money }} de ventas internas entre locales propios.
+      </p>
+    {% endif %}
+  </section>
+
+  {% if lectura.filas %}
+    <section class="card" style="margin-top:16px;">
+      <h2>Subtotales por medio de cobro y por sucursal</h2>
+      <div class="composicion-tabla-wrap">
+        <table class="composicion-tabla">
+          <thead><tr><th>Medio de cobro</th><th class="num">Importe</th></tr></thead>
+          <tbody>
+            {% for grupo in lectura.por_medio %}
+              <tr><td>{{ grupo.nombre }}</td><td class="num">{{ grupo.total|money }}</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><td>Total</td><td class="num">{{ lectura.total|money }}</td></tr></tfoot>
+        </table>
+      </div>
+      <div class="composicion-tabla-wrap">
+        <table class="composicion-tabla">
+          <thead><tr><th>Sucursal</th><th class="num">Importe</th></tr></thead>
+          <tbody>
+            {% for grupo in lectura.por_sucursal %}
+              <tr><td>{{ grupo.nombre }}</td><td class="num">{{ grupo.total|money }}</td></tr>
+            {% endfor %}
+          </tbody>
+          <tfoot><tr><td>Total</td><td class="num">{{ lectura.total|money }}</td></tr></tfoot>
+        </table>
+      </div>
+    </section>
+  {% endif %}
+
+  <section class="card" style="margin-top:16px;">
+    <div class="row">
+      <div>
+        <h2>Caja por caja</h2>
+        <p class="muted">Un renglón por caja y medio de cobro. Ordenados por fecha.</p>
+      </div>
+      <span class="badge">{{ lectura.cantidad }}</span>
+    </div>
+    {% if recortado %}
+      <p class="muted composicion-nota">
+        Se muestran los primeros {{ tope }} de {{ lectura.cantidad }}. Acote las fechas o las sucursales para ver el resto;
+        los totales son siempre los del período completo.
+      </p>
+    {% endif %}
+    {% if filas %}
+      <div class="composicion-tabla-wrap">
+        <table class="composicion-tabla">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Sucursal</th>
+              <th>Concepto</th>
+              <th>Medio de cobro</th>
+              <th>Rubro</th>
+              <th class="num">Importe</th>
+              <th>Comprobante</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fila in filas %}
+              <tr>
+                <td class="fecha">{{ fila.fecha|date:"d/m/Y" }}</td>
+                <td>{% if fila.sucursal %}{{ fila.sucursal.nombre }}{% else %}—{% endif %}</td>
+                <td>{{ fila.concepto }}</td>
+                <td>{{ fila.medio }}</td>
+                <td>{{ fila.rubro|default:"—" }}</td>
+                <td class="num">{{ fila.importe|money }}</td>
+                <td>
+                  {% if fila.cuenta_por_pagar_id %}
+                    <a href="{% url 'treasury:cuentas_por_pagar_detail' fila.cuenta_por_pagar_id %}">{{ fila.comprobante }}</a>
+                  {% elif fila.caja_id %}
+                    <a href="{% url 'cashops:box_detail' fila.caja_id %}">{{ fila.comprobante }}</a>
+                  {% else %}
+                    {{ fila.comprobante }}
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="5">Total{% if recortado %} del período{% endif %}</td>
+              <td class="num">{{ lectura.total|money }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted" style="margin-top:16px;">No hay ventas para este período.</p>
+    {% endif %}
+  </section>
+{% endblock %}

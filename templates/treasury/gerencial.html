@@ -72,18 +72,19 @@
         <span class="badge badge-info">{{ economic_snapshot.period_from|date:"m/Y" }} a {{ economic_snapshot.period_to|date:"m/Y" }}</span>
       </div>
       <div class="kpi-grid mt-16">
-        <div class="summary">
+        <a class="summary" href="{{ ventas_url }}">
           <span class="muted">Ventas del período</span>
           <strong>{{ economic_snapshot.sales_consolidated|money }}</strong>
           <small class="muted">Todas las ventas, por cualquier medio de cobro</small>
-        </div>
-        <a class="summary" href="{{ analisis_url }}#devengado">
+          <span class="kpi-link">Ver composición →</span>
+        </a>
+        <a class="summary" href="{{ gastos_url }}">
           <span class="muted">Gastos del período</span>
           <strong>{{ economic_snapshot.expense_consolidated|money }}</strong>
           <small class="muted">Caja, Tesorería, banco y facturas del período, pagadas o pendientes</small>
           <span class="kpi-link">Ver composición →</span>
         </a>
-        <a class="summary" href="{{ analisis_url }}#devengado">
+        <a class="summary" href="{{ deuda_url }}">
           <span class="muted">Deuda pendiente sin pagar</span>
           <strong>{{ economic_snapshot.debt_pending_total|money }}</strong>
           <small class="muted">Informativo: ya está incluida en los gastos del período</small>

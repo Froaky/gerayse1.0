@@ -362,3 +362,28 @@ class EliminacionAlConsolidarTests(VentaInternaBase):
             )
             self.assertEqual(general["margin_pct_consolidated"], esperado)
             self.assertEqual(general["expense_pct_consolidated"], Decimal("100.00") - esperado)
+
+    def test_las_composiciones_tambien_eliminan_la_venta_interna(self):
+        from treasury.composicion_devengado import leer_gastos_del_periodo, leer_ventas_del_periodo
+
+        alcances = (
+            {"empresa_ids": [self.empresa.pk]},
+            {"empresa_ids": [self.empresa.pk], "sucursales": [self.local_panaderia, self.centro]},
+            {"empresa_ids": [self.empresa.pk], "sucursales": [self.local_panaderia]},
+            {"empresa_ids": [self.empresa.pk], "sucursales": [self.centro]},
+        )
+        for alcance in alcances:
+            cuadro = build_economic_period_snapshot(date_from=self.desde, date_to=self.hasta, **alcance)
+            gastos = leer_gastos_del_periodo(date_from=self.desde, date_to=self.hasta, **alcance)
+            ventas = leer_ventas_del_periodo(date_from=self.desde, date_to=self.hasta, **alcance)
+            self.assertEqual(gastos["total"], cuadro["expense_consolidated"], alcance)
+            self.assertEqual(ventas["total"], cuadro["sales_consolidated"], alcance)
+            self.assertEqual(gastos["eliminado"], cuadro["internal_eliminated_total"], alcance)
+            self.assertEqual(ventas["eliminado"], cuadro["internal_eliminated_total"], alcance)
+        # Mirando solo la panaderia, lo que les vendio a los otros locales figura como venta interna.
+        solo_panaderia = leer_ventas_del_periodo(
+            date_from=self.desde, date_to=self.hasta, empresa_ids=[self.empresa.pk], sucursales=[self.local_panaderia]
+        )
+        self.assertEqual(
+            sum(fila.importe for fila in solo_panaderia["filas"] if fila.medio == "Venta interna"), Decimal("160.00")
+        )

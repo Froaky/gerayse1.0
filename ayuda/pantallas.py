@@ -121,6 +121,8 @@ AYUDA_POR_PANTALLA = {
     "treasury:gerencial": _tesoreria("inicio"),
     "treasury:analisis": _tesoreria("inicio"),
     "treasury:composicion_efectivo": _tesoreria("inicio"),
+    "treasury:composicion_ventas": _tesoreria("inicio"),
+    "treasury:composicion_gastos": _tesoreria("inicio"),
     "treasury:economic_rubro_detail": _tesoreria("inicio"),
     "treasury:economic_rubro_change": _tesoreria("inicio"),
     "treasury:economic_grupo_detail": _tesoreria("inicio"),

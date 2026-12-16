@@ -652,3 +652,101 @@ class MovimientosBancariosVariasSucursalesTests(VariasSucursalesBase):
         self.assertContains(response, "Debito Sur")
         self.assertNotContains(response, "Debito Norte")
         self.assertContains(response, "Sucursales: Centro y Sur")
+
+
+# --- Etapa 2: composiciones de Devengado --------------------------------------
+
+from treasury.composicion_devengado import leer_gastos_del_periodo, leer_ventas_del_periodo  # noqa: E402
+
+
+class ComposicionDevengadoTests(VariasSucursalesBase):
+    """La lista de cada composicion tiene que dar lo mismo que su cuadro."""
+
+    def alcances(self):
+        return (
+            {"empresa_ids": self.todas},
+            {"empresa_ids": [self.armadi.pk]},
+            {"empresa_ids": self.todas, "sucursales": [self.centro]},
+            {"empresa_ids": self.todas, "sucursales": [self.centro, self.norte]},
+        )
+
+    def test_los_gastos_coinciden_con_el_cuadro_en_todos_los_alcances(self):
+        for alcance in self.alcances():
+            cuadro = build_economic_period_snapshot(date_from=DESDE, date_to=HASTA, **alcance)
+            lectura = leer_gastos_del_periodo(date_from=DESDE, date_to=HASTA, **alcance)
+            self.assertEqual(lectura["total"], cuadro["expense_consolidated"], alcance)
+            self.assertEqual(sum(g["total"] for g in lectura["por_rubro"]), lectura["total"], alcance)
+            self.assertEqual(sum(g["total"] for g in lectura["por_origen"]), lectura["total"], alcance)
+        # Hay datos de verdad: ARMADI tiene facturas, egresos de Tesoreria y un gasto de caja.
+        self.assertGreater(cuadro["expense_consolidated"], Decimal("0.00"))
+
+    def test_la_deuda_pendiente_coincide_con_el_cuadro(self):
+        for alcance in self.alcances():
+            cuadro = build_economic_period_snapshot(date_from=DESDE, date_to=HASTA, **alcance)
+            lectura = leer_gastos_del_periodo(date_from=DESDE, date_to=HASTA, solo_pendientes=True, **alcance)
+            self.assertEqual(lectura["total"], cuadro["debt_pending_total"], alcance)
+        # La factura de Centro (300) esta pagada: quedan las de Sur (70) y Norte (55).
+        armadi = leer_gastos_del_periodo(
+            date_from=DESDE, date_to=HASTA, empresa_ids=[self.armadi.pk], solo_pendientes=True
+        )
+        self.assertEqual(armadi["total"], Decimal("125.00"))
+        self.assertEqual({fila.comprobante for fila in armadi["filas"]}, {"A-0002", "A-0003"})
+
+    def test_las_ventas_coinciden_con_el_cuadro(self):
+        for alcance in self.alcances():
+            cuadro = build_economic_period_snapshot(date_from=DESDE, date_to=HASTA, **alcance)
+            lectura = leer_ventas_del_periodo(date_from=DESDE, date_to=HASTA, **alcance)
+            self.assertEqual(lectura["total"], cuadro["sales_consolidated"], alcance)
+        armadi = leer_ventas_del_periodo(date_from=DESDE, date_to=HASTA, empresa_ids=[self.armadi.pk])
+        self.assertEqual(armadi["total"], Decimal("900.00"))
+        self.assertEqual(armadi["filas"][0].caja_id, self.caja.pk)
+
+    def test_cada_gasto_trae_los_datos_del_pago(self):
+        lectura = leer_gastos_del_periodo(date_from=DESDE, date_to=HASTA, empresa_ids=[self.armadi.pk])
+        por_comprobante = {fila.comprobante: fila for fila in lectura["filas"]}
+
+        pagada = por_comprobante["A-0001"]
+        self.assertEqual(pagada.estado_pago, "Pagada")
+        self.assertEqual(pagada.fecha_pago, date(2026, 10, 5))
+        self.assertEqual((pagada.origen_fondos, pagada.medio_pago), ("Caja fuerte", "Efectivo"))
+        self.assertEqual((pagada.proveedor, pagada.rubro, pagada.sucursal), ("Pare Carrito", "Verdura", self.centro))
+
+        pendiente = por_comprobante["A-0002"]
+        self.assertIsNone(pendiente.fecha_pago)
+        self.assertEqual(pendiente.origen_fondos, "Sin pagar")
+
+        de_caja = next(fila for fila in lectura["filas"] if fila.caja_id == self.caja.pk)
+        self.assertEqual((de_caja.origen_fondos, de_caja.importe), ("Caja de sucursal", Decimal("80.00")))
+        origenes = {grupo["nombre"]: grupo["total"] for grupo in lectura["por_origen"]}
+        # Egresos de Tesoreria (120 y 45) y la factura pagada en efectivo (300).
+        self.assertEqual(origenes["Caja fuerte"], Decimal("465.00"))
+        self.assertEqual(origenes["Sin pagar"], Decimal("125.00"))
+
+    def test_las_pantallas_abren_y_el_cuadro_lleva_a_cada_una(self):
+        self.client.force_login(self.admin)
+        periodo = {"fecha_desde": DESDE.isoformat(), "fecha_hasta": HASTA.isoformat()}
+        rango = f"fecha_desde={DESDE.isoformat()}&amp;fecha_hasta={HASTA.isoformat()}"
+
+        devengado = self.client.get(reverse("treasury:gerencial"), periodo)
+        self.assertContains(devengado, f"{reverse('treasury:composicion_ventas')}?{rango}")
+        self.assertContains(devengado, f"{reverse('treasury:composicion_gastos')}?{rango}")
+        self.assertContains(devengado, f"{reverse('treasury:composicion_gastos')}?pendientes=1&amp;{rango}")
+
+        gastos = self.client.get(reverse("treasury:composicion_gastos"), periodo)
+        self.assertContains(gastos, "Composición de Gastos del período")
+        self.assertContains(gastos, "Pare Carrito")
+        self.assertContains(gastos, "Origen de los fondos")
+        self.assertEqual(gastos.context["lectura"]["total"], devengado.context["economic_snapshot"]["expense_consolidated"])
+
+        deuda = self.client.get(reverse("treasury:composicion_gastos"), {**periodo, "pendientes": "1"})
+        self.assertContains(deuda, "Composición de Deuda pendiente sin pagar")
+        self.assertNotContains(deuda, "A-0001")
+
+        ventas = self.client.get(reverse("treasury:composicion_ventas"), periodo)
+        self.assertContains(ventas, "Composición de Ventas del período")
+        self.assertEqual(ventas.context["lectura"]["total"], devengado.context["economic_snapshot"]["sales_consolidated"])
+
+    def test_el_cajero_no_ve_las_composiciones(self):
+        self.client.force_login(self.operator)
+        for nombre in ("treasury:composicion_gastos", "treasury:composicion_ventas"):
+            self.assertEqual(self.client.get(reverse(nombre)).status_code, 403)
