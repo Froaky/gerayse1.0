@@ -9,6 +9,7 @@ urlpatterns = [
     path("inicio/", views.inicio, name="inicio"),
     path("gerencial/", views.gerencial, name="gerencial"),
     path("analisis/", views.analisis, name="analisis"),
+    path("gerencial/efectivo/", views.composicion_efectivo, name="composicion_efectivo"),
     path("dashboard/", views.dashboard, name="dashboard"),
     path("economica/rubros/<int:rubro_id>/", views.economic_rubro_detail, name="economic_rubro_detail"),
     path(

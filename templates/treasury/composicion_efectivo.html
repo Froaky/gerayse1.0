@@ -1,0 +1,157 @@
+{% extends "treasury/layout.html" %}
+{% load treasury_tags %}
+{% block title %}Composición de efectivo | Gerayse{% endblock %}
+{% block content %}
+  {% include "treasury/partials/composicion_estilos.html" %}
+  <section class="card">
+    <div class="row">
+      <div>
+        <h1>Composición de {{ titulo }}</h1>
+        <p class="muted">
+          Efectivo de las cajas de las sucursales y de Tesorería, del {{ date_from|date:"d/m/Y" }} al {{ date_to|date:"d/m/Y" }}.
+          {{ sucursales_label }}.
+        </p>
+      </div>
+      <a class="button-secondary" href="{{ back_url }}">Volver a Percibido</a>
+    </div>
+    <form method="get" class="stack" style="margin-top:16px;">
+      <input type="hidden" name="sentido" value="{{ lectura.sentido }}">
+      {% include "treasury/partials/filtro_periodo.html" %}
+      <div class="list-actions">
+        <button class="button" type="submit">Actualizar</button>
+        <a class="button-secondary {% if not lectura.sentido %}button-primary{% endif %}" href="?{{ periodo_qs }}">Ingresos y egresos</a>
+        <a class="button-secondary {% if lectura.sentido == 'ingreso' %}button-primary{% endif %}" href="?sentido=ingreso&{{ periodo_qs }}">Solo ingresos</a>
+        <a class="button-secondary {% if lectura.sentido == 'egreso' %}button-primary{% endif %}" href="?sentido=egreso&{{ periodo_qs }}">Solo egresos</a>
+        <a class="button-secondary" href="{{ egresos_efectivo_url }}">Abrir Egresos en efectivo</a>
+      </div>
+    </form>
+    <div class="summary-grid" style="margin-top:16px;">
+      <div class="summary">
+        <span class="muted">Caja ingresos</span>
+        <strong>{{ lectura.totales.ingresos|money }}</strong>
+        <small class="muted">Cajas {{ lectura.totales.ingresos_cajas|money }} · Tesorería {{ lectura.totales.ingresos_tesoreria|money }}</small>
+      </div>
+      <div class="summary">
+        <span class="muted">Caja egresos</span>
+        <strong>{{ lectura.totales.egresos|money }}</strong>
+        <small class="muted">Cajas {{ lectura.totales.egresos_cajas|money }} · Tesorería {{ lectura.totales.egresos_tesoreria|money }}</small>
+      </div>
+      <div class="summary">
+        <span class="muted">Caja neto</span>
+        <strong>{{ lectura.totales.neto|money }}</strong>
+        <small class="muted">Ingresos menos egresos del período</small>
+      </div>
+    </div>
+    <p class="muted composicion-nota">
+      No se cuenta dos veces la plata que pasa de una caja a la caja fuerte ni la que pasa entre cajas del mismo local.
+      {% if not sucursales_elegidas %}Al consultar todas las sucursales tampoco se cuentan las transferencias entre locales.{% endif %}
+      Los depósitos y retiros del banco sí figuran: es efectivo que salió o entró.
+    </p>
+  </section>
+
+  <section class="card" style="margin-top:16px;">
+    <h2>Subtotales por origen y por rubro</h2>
+    <div class="composicion-tabla-wrap">
+      <table class="composicion-tabla">
+        <thead>
+          <tr><th>Origen de los fondos</th><th class="num">Ingresos</th><th class="num">Egresos</th></tr>
+        </thead>
+        <tbody>
+          {% for fila in lectura.por_origen %}
+            <tr><td>{{ fila.origen }}</td><td class="num">{{ fila.ingresos|money }}</td><td class="num">{{ fila.egresos|money }}</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr><td>Total</td><td class="num">{{ lectura.total_ingresos|money }}</td><td class="num">{{ lectura.total_egresos|money }}</td></tr>
+        </tfoot>
+      </table>
+    </div>
+    {% if lectura.por_rubro %}
+      <div class="composicion-tabla-wrap">
+        <table class="composicion-tabla">
+          <thead>
+            <tr><th>Rubro o clase de movimiento</th><th class="num">Ingresos</th><th class="num">Egresos</th><th class="num">Movimientos</th></tr>
+          </thead>
+          <tbody>
+            {% for fila in lectura.por_rubro %}
+              <tr>
+                <td>{{ fila.rubro }}</td>
+                <td class="num">{{ fila.ingresos|money }}</td>
+                <td class="num">{{ fila.egresos|money }}</td>
+                <td class="num">{{ fila.cantidad }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card" style="margin-top:16px;">
+    <div class="row">
+      <div>
+        <h2>Movimiento por movimiento</h2>
+        <p class="muted">Ordenados por fecha.</p>
+      </div>
+      <span class="badge">{{ lectura.cantidad }}</span>
+    </div>
+    {% if recortado %}
+      <p class="muted composicion-nota">
+        Se muestran los primeros {{ tope }} de {{ lectura.cantidad }}. Acote las fechas o las sucursales para ver el resto;
+        los totales de arriba son siempre los del período completo.
+      </p>
+    {% endif %}
+    {% if movimientos %}
+      <div class="composicion-tabla-wrap">
+        <table class="composicion-tabla">
+          <thead>
+            <tr>
+              <th>Fecha</th>
+              <th>Sucursal</th>
+              <th>Origen de los fondos</th>
+              <th>Concepto</th>
+              <th>Rubro</th>
+              <th>Proveedor / beneficiario</th>
+              <th class="num">Ingresos</th>
+              <th class="num">Egresos</th>
+              <th>Comprobante</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for movimiento in movimientos %}
+              <tr>
+                <td class="fecha">{{ movimiento.fecha|date:"d/m/Y" }}</td>
+                <td>{% if movimiento.sucursal %}{{ movimiento.sucursal.nombre }}{% else %}—{% endif %}</td>
+                <td>{{ movimiento.origen_label }}</td>
+                <td>{{ movimiento.concepto }}<br><small class="muted">{{ movimiento.tipo }}</small></td>
+                <td>{{ movimiento.rubro_label }}</td>
+                <td>{{ movimiento.tercero|default:"—" }}</td>
+                <td class="num">{% if movimiento.ingreso %}{{ movimiento.ingreso|money }}{% endif %}</td>
+                <td class="num">{% if movimiento.egreso %}{{ movimiento.egreso|money }}{% endif %}</td>
+                <td>
+                  {% if movimiento.cuenta_por_pagar_id %}
+                    <a href="{% url 'treasury:cuentas_por_pagar_detail' movimiento.cuenta_por_pagar_id %}">{{ movimiento.comprobante }}</a>
+                  {% elif movimiento.caja_id %}
+                    <a href="{% url 'cashops:box_detail' movimiento.caja_id %}">{{ movimiento.comprobante }}</a>
+                  {% else %}
+                    {{ movimiento.comprobante }}
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="6">Total{% if recortado %} del período{% endif %}</td>
+              <td class="num">{{ lectura.total_ingresos|money }}</td>
+              <td class="num">{{ lectura.total_egresos|money }}</td>
+              <td></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted" style="margin-top:16px;">No hay movimientos de efectivo para este período.</p>
+    {% endif %}
+  </section>
+{% endblock %}

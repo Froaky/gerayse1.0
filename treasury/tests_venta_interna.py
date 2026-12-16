@@ -306,3 +306,59 @@ class VentaInternaEnPantallaTests(VentaInternaBase):
         doc, _ = self._leer()
 
         self.assertFalse([nota for nota in doc.notes if "ventas internas" in nota])
+
+
+class EliminacionAlConsolidarTests(VentaInternaBase):
+    """Lectura gerencial: la venta interna se quita de ventas y de gastos cuando
+    el local que vende y el que compra estan los dos en la consulta."""
+
+    def setUp(self):
+        super().setUp()
+        self._con_local_propio()
+        self._factura_interna(self.centro, "100.00")
+        self._factura_interna(self.norte, "60.00")
+
+    def test_en_el_total_de_la_empresa_se_elimina_toda_la_venta_interna(self):
+        general = self._leer_snapshot()
+
+        self.assertEqual(general["internal_eliminated_total"], Decimal("160.00"))
+        self.assertEqual(general["sales_consolidated"], general["sales_total"] - Decimal("160.00"))
+        self.assertEqual(general["expense_consolidated"], general["expense_total"] - Decimal("160.00"))
+        # El resultado es el mismo con o sin eliminacion.
+        self.assertEqual(general["sales_consolidated"] - general["expense_consolidated"], general["economic_result"])
+
+    def test_mirando_solo_al_que_vende_la_venta_interna_queda(self):
+        panaderia = self._leer_snapshot(self.local_panaderia)
+
+        self.assertEqual(panaderia["internal_eliminated_total"], Decimal("0.00"))
+        self.assertEqual(panaderia["sales_consolidated"], panaderia["sales_total"])
+
+    def test_mirando_solo_al_que_compra_el_gasto_queda(self):
+        centro = self._leer_snapshot(self.centro)
+
+        self.assertEqual(centro["internal_eliminated_total"], Decimal("0.00"))
+        self.assertEqual(centro["expense_consolidated"], centro["expense_total"])
+
+    def test_con_varias_sucursales_se_elimina_solo_lo_que_queda_adentro(self):
+        juntas = build_economic_period_snapshot(
+            date_from=self.desde,
+            date_to=self.hasta,
+            sucursales=[self.local_panaderia, self.centro],
+            empresa_ids=[self.empresa.pk],
+        )
+
+        # Lo vendido a Centro se elimina; lo vendido a Norte sigue siendo venta.
+        self.assertEqual(juntas["internal_sales_total"], Decimal("160.00"))
+        self.assertEqual(juntas["internal_eliminated_total"], Decimal("100.00"))
+        self.assertEqual(juntas["sales_consolidated"], juntas["sales_total"] - Decimal("100.00"))
+        self.assertEqual(juntas["expense_consolidated"], juntas["expense_total"] - Decimal("100.00"))
+
+    def test_el_porcentaje_de_margen_se_calcula_sobre_las_ventas_consolidadas(self):
+        general = self._leer_snapshot()
+
+        if general["sales_consolidated"] > 0:
+            esperado = (general["economic_result"] * Decimal("100.00") / general["sales_consolidated"]).quantize(
+                Decimal("0.01")
+            )
+            self.assertEqual(general["margin_pct_consolidated"], esperado)
+            self.assertEqual(general["expense_pct_consolidated"], Decimal("100.00") - esperado)

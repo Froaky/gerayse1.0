@@ -74,15 +74,12 @@
       <div class="kpi-grid mt-16">
         <div class="summary">
           <span class="muted">Ventas del período</span>
-          <strong>{{ economic_snapshot.sales_total|money }}</strong>
-          <small class="muted">
-            Todas las ventas, por cualquier medio de cobro{% if economic_snapshot.internal_sales_total %}.
-            Incluye {{ economic_snapshot.internal_sales_total|money }} de ventas internas entre locales propios{% endif %}
-          </small>
+          <strong>{{ economic_snapshot.sales_consolidated|money }}</strong>
+          <small class="muted">Todas las ventas, por cualquier medio de cobro</small>
         </div>
         <a class="summary" href="{{ analisis_url }}#devengado">
           <span class="muted">Gastos del período</span>
-          <strong>{{ economic_snapshot.expense_total|money }}</strong>
+          <strong>{{ economic_snapshot.expense_consolidated|money }}</strong>
           <small class="muted">Caja, Tesorería, banco y facturas del período, pagadas o pendientes</small>
           <span class="kpi-link">Ver composición →</span>
         </a>
@@ -95,15 +92,26 @@
         <a class="summary summary--destacado" href="{{ analisis_url }}#devengado">
           <span class="muted">Margen estimado</span>
           <strong>{{ economic_snapshot.economic_result|money }}</strong>
-          <strong>{{ economic_snapshot.margin_pct }} %</strong>
+          <strong>{{ economic_snapshot.margin_pct_consolidated }} %</strong>
           <small class="muted">Ventas menos gastos del período, sobre las ventas</small>
           <span class="kpi-link">Ver composición →</span>
         </a>
       </div>
-      {% if economic_snapshot.sales_total %}
+      {% if economic_snapshot.internal_eliminated_total %}
+        <p class="muted mt-16" style="font-size:0.85rem;">
+          No se cuentan {{ economic_snapshot.internal_eliminated_total|money }} de ventas internas entre locales propios:
+          se quitaron de las ventas y de los gastos por igual, así que el margen en pesos no cambia.
+        </p>
+      {% elif economic_snapshot.internal_sales_total %}
+        <p class="muted mt-16" style="font-size:0.85rem;">
+          Las ventas incluyen {{ economic_snapshot.internal_sales_total|money }} de ventas internas a otros locales propios
+          que no están en esta consulta.
+        </p>
+      {% endif %}
+      {% if economic_snapshot.sales_consolidated %}
         <div class="row mt-16">
-          <small class="muted">Gastos: {{ economic_snapshot.expense_pct }} %</small>
-          <small class="muted">Rentabilidad: {{ economic_snapshot.margin_pct }} %</small>
+          <small class="muted">Gastos: {{ economic_snapshot.expense_pct_consolidated }} %</small>
+          <small class="muted">Rentabilidad: {{ economic_snapshot.margin_pct_consolidated }} %</small>
         </div>
         <div class="margen-barra mt-8" aria-hidden="true">
           <div class="margen-barra__gastos" style="width: {{ barra_gastos }}%"></div>
@@ -133,25 +141,27 @@
       <div class="kpi-bloque mt-16">
         <div class="kpi-bloque__titulo">
           <strong>EFECTIVO</strong>
-          <span>Cajas de las sucursales</span>
+          <span>Cajas de sucursales + Tesorería</span>
         </div>
         <div class="kpi-grid kpi-grid--3">
-          <div class="summary">
+          <a class="summary" href="{{ efectivo_ingresos_url }}">
             <span class="muted">Caja ingresos</span>
-            <strong>{{ snapshot.cash_income|money }}</strong>
+            <strong>{{ efectivo.ingresos|money }}</strong>
             <small class="muted">Ingresos en efectivo del período</small>
-          </div>
-          <a class="summary" href="{{ egresos_efectivo_url }}">
+            <span class="kpi-link">Ver composición →</span>
+          </a>
+          <a class="summary" href="{{ efectivo_egresos_url }}">
             <span class="muted">Caja egresos</span>
-            <strong>{{ snapshot.cash_expense|money }}</strong>
+            <strong>{{ efectivo.egresos|money }}</strong>
             <small class="muted">Egresos en efectivo del período</small>
             <span class="kpi-link">Ver composición →</span>
           </a>
-          <div class="summary summary--destacado">
+          <a class="summary summary--destacado" href="{{ efectivo_url }}">
             <span class="muted">Caja neto</span>
-            <strong>{{ snapshot.cash_net|money }}</strong>
+            <strong>{{ efectivo.neto|money }}</strong>
             <small class="muted">Ingresos menos egresos</small>
-          </div>
+            <span class="kpi-link">Ver composición →</span>
+          </a>
         </div>
       </div>
       <div class="kpi-bloque">

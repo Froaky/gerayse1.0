@@ -3178,6 +3178,19 @@ def build_economic_period_snapshot(
         sales_by_rubro_month[month_key] = sales_by_rubro_month.get(month_key, Decimal("0.00")) + total
     sales_total += internal_sales_total
 
+    # Eliminacion al consolidar: cuando el local que compra tambien esta en la
+    # lectura, esa venta interna es a la vez venta de uno y gasto del otro. El
+    # resultado no cambia, pero ventas y gastos quedan inflados por lo mismo.
+    # Sin sucursales elegidas el comprador siempre esta (es de la misma empresa).
+    internal_eliminated_total = internal_sales_total
+    if sucursales is not None:
+        internal_eliminated_total = _internal_sales(
+            period_from=period_from,
+            period_end_exclusive=period_end_exclusive,
+            sucursales=sucursales,
+            empresa_ids=empresa_ids,
+        ).filter(sucursal__in=sucursales).aggregate(total=Sum("importe_total"))["total"] or Decimal("0.00")
+
     cash_expense_total = expenses.aggregate(total=Sum("monto"))["total"] or Decimal("0.00")
     cash_expense_by_rubro = {
         row["rubro_operativo"]: row["total"] or Decimal("0.00")
@@ -3422,6 +3435,15 @@ def build_economic_period_snapshot(
         if sales_total > 0
         else Decimal("0.00")
     )
+    # Lectura consolidada (pantalla gerencial): sin las ventas internas que
+    # quedaron de los dos lados. El resultado es el mismo; cambia el porcentaje.
+    sales_consolidated = sales_total - internal_eliminated_total
+    expense_consolidated = expense_total - internal_eliminated_total
+    margin_pct_consolidated = (
+        ((economic_result * Decimal("100.00")) / sales_consolidated).quantize(Decimal("0.01"))
+        if sales_consolidated > 0
+        else Decimal("0.00")
+    )
     objective_total = objective_total.quantize(Decimal("0.01"))
     objective_scope_real_total = objective_scope_real_total.quantize(Decimal("0.01"))
     objective_scope_sales_total = objective_scope_sales_total.quantize(Decimal("0.01"))
@@ -3456,6 +3478,15 @@ def build_economic_period_snapshot(
         # Cuanto de las ventas se va en gastos: complemento del margen, para la
         # barra de la lectura gerencial (gastos + margen = 100).
         "expense_pct": (Decimal("100.00") - margin_pct) if sales_total > 0 else Decimal("0.00"),
+        # Consolidado: sin las ventas internas entre locales que estan los dos
+        # en la lectura (se restan de ventas y de gastos por igual).
+        "internal_eliminated_total": internal_eliminated_total,
+        "sales_consolidated": sales_consolidated,
+        "expense_consolidated": expense_consolidated,
+        "margin_pct_consolidated": margin_pct_consolidated,
+        "expense_pct_consolidated": (
+            (Decimal("100.00") - margin_pct_consolidated) if sales_consolidated > 0 else Decimal("0.00")
+        ),
         "items": items,
         "rubro_items": rubro_items,
         "objective_total": objective_total,

@@ -504,6 +504,21 @@ def _periodo_qs(date_from, date_to, sucursales=None) -> str:
     return qs
 
 
+def _varias_sucursales_del_pedido(request) -> list:
+    """Las sucursales del pedido cuando son DOS O MAS (`?sucursal=1&sucursal=2`),
+    acotadas a las empresas del usuario. Con una o ninguna devuelve [] y manda
+    el filtro propio de cada listado."""
+    from cashops.models import Sucursal
+
+    ids = {int(valor) for valor in request.GET.getlist("sucursal") if valor.isdigit()}
+    if len(ids) < 2:
+        return []
+    return sorted(
+        _filter_sucursal_qs(request, Sucursal.objects.filter(pk__in=ids)),
+        key=lambda sucursal: sucursal.nombre.lower(),
+    )
+
+
 def _etiqueta_de_sucursales(sucursales) -> str:
     if not sucursales:
         return "Todas las sucursales"
@@ -558,7 +573,7 @@ def gerencial(request):
             date_from=date_from, date_to=date_to, sucursales=sucursales, empresa_ids=empresa_ids
         )
         # Anchos de la barra: enteros entre 0 y 100 (con perdida, todo es gasto).
-        barra_margen = int(min(max(economic_snapshot["margin_pct"], Decimal("0")), Decimal("100")))
+        barra_margen = int(min(max(economic_snapshot["margin_pct_consolidated"], Decimal("0")), Decimal("100")))
         context.update(
             {
                 "economic_snapshot": economic_snapshot,
@@ -567,19 +582,67 @@ def gerencial(request):
             }
         )
     else:
+        from .efectivo_consolidado import totales_efectivo_consolidado
+
         context["snapshot"] = build_financial_period_snapshot(
             date_from=date_from, date_to=date_to, sucursales=sucursales, empresa_ids=empresa_ids
         )
         movimientos_url = reverse("treasury:bank_movements_list")
+        efectivo_url = reverse("treasury:composicion_efectivo")
         context.update(
             {
-                "egresos_efectivo_url": f"{reverse('treasury:egresos_efectivo')}?{periodo_qs}",
+                # Efectivo: cajas de las sucursales + Tesoreria, sin duplicar.
+                "efectivo": totales_efectivo_consolidado(
+                    date_from=date_from, date_to=date_to, sucursales=sucursales, empresa_ids=empresa_ids
+                ),
+                "efectivo_ingresos_url": f"{efectivo_url}?sentido=ingreso&{periodo_qs}",
+                "efectivo_egresos_url": f"{efectivo_url}?sentido=egreso&{periodo_qs}",
+                "efectivo_url": f"{efectivo_url}?{periodo_qs}",
                 "banco_creditos_url": f"{movimientos_url}?tipo={MovimientoBancario.Tipo.CREDITO}&{periodo_qs}",
                 "banco_debitos_url": f"{movimientos_url}?tipo={MovimientoBancario.Tipo.DEBITO}&{periodo_qs}",
                 "banco_url": f"{movimientos_url}?{periodo_qs}",
             }
         )
     return render(request, "treasury/gerencial.html", context)
+
+
+TOPE_COMPOSICION = 1500
+
+
+@login_required
+def composicion_efectivo(request):
+    """De donde salen Caja ingresos, Caja egresos y Caja neto de Percibido."""
+    _require_treasury_admin(request)
+    from .efectivo_consolidado import EGRESO, INGRESO, leer_efectivo_consolidado
+
+    filter_form, sucursales, date_from, date_to = _filtro_de_periodo(request)
+    lectura = leer_efectivo_consolidado(
+        date_from=date_from,
+        date_to=date_to,
+        empresa_ids=_get_empresa_ids(request),
+        sucursales=sucursales,
+        sentido=request.GET.get("sentido", ""),
+    )
+    contexto_filtro = _contexto_del_filtro(filter_form, sucursales, date_from, date_to)
+    titulo = {INGRESO: "Caja ingresos", EGRESO: "Caja egresos"}.get(lectura["sentido"], "Caja neto")
+    return render(
+        request,
+        "treasury/composicion_efectivo.html",
+        {
+            **contexto_filtro,
+            "lectura": lectura,
+            "titulo": titulo,
+            "movimientos": lectura["movimientos"][:TOPE_COMPOSICION],
+            "recortado": lectura["cantidad"] > TOPE_COMPOSICION,
+            "tope": TOPE_COMPOSICION,
+            "back_url": f"{reverse('treasury:gerencial')}?vista=percibido&{contexto_filtro['periodo_qs']}",
+            # Egresos en efectivo filtra una sola sucursal: con varias va sin ese filtro.
+            "egresos_efectivo_url": (
+                f"{reverse('treasury:egresos_efectivo')}?"
+                f"{_periodo_qs(date_from, date_to, sucursales if sucursales and len(sucursales) == 1 else None)}"
+            ),
+        },
+    )
 
 
 @login_required
@@ -2212,7 +2275,14 @@ def bank_movements_list(request):
             movements = movements.filter(fecha__gte=df)
         if dt:
             movements = movements.filter(fecha__lte=dt)
-        if sucursal:
+        # Desde la lectura gerencial pueden llegar varias sucursales (`sucursal`
+        # repetido). El desplegable sigue eligiendo una sola.
+        varias_sucursales = _varias_sucursales_del_pedido(request)
+        if varias_sucursales:
+            movements = movements.filter(
+                Q(cuenta_bancaria__sucursal__in=varias_sucursales) | Q(sucursal_gasto__in=varias_sucursales)
+            )
+        elif sucursal:
             movements = movements.filter(Q(cuenta_bancaria__sucursal=sucursal) | Q(sucursal_gasto=sucursal))
         imputacion = filter_form.cleaned_data.get("imputacion")
         if imputacion == "pendientes":
@@ -2283,6 +2353,9 @@ def bank_movements_list(request):
         })
 
     subtitle = "Egresos e ingresos reales en cuentas bancarias"
+    varias_sucursales = _varias_sucursales_del_pedido(request)
+    if varias_sucursales:
+        subtitle += f". Sucursales: {_etiqueta_de_sucursales(varias_sucursales)}"
     if filtered_count > len(movimientos_visibles):
         subtitle += (
             f". Atencion: hay {filtered_count} movimientos y se muestran los "

@@ -218,7 +218,9 @@ class PantallaGerencialTests(LecturaGerencialBase):
         rango = f"fecha_desde={self.periodo['fecha_desde']}&amp;fecha_hasta={self.periodo['fecha_hasta']}"
         self.assertContains(response, f"{reverse('treasury:bank_movements_list')}?tipo=CREDITO&amp;{rango}")
         self.assertContains(response, f"{reverse('treasury:bank_movements_list')}?tipo=DEBITO&amp;{rango}")
-        self.assertContains(response, f"{reverse('treasury:egresos_efectivo')}?{rango}")
+        efectivo = reverse("treasury:composicion_efectivo")
+        self.assertContains(response, f"{efectivo}?sentido=ingreso&amp;{rango}")
+        self.assertContains(response, f"{efectivo}?sentido=egreso&amp;{rango}")
         self.assertNotContains(response, "Vencimientos")
         self.assertNotContains(response, "Saldos bancarios")
 
@@ -464,3 +466,189 @@ class VariasSucursalesPantallaTests(VariasSucursalesBase):
         self.assertEqual(composicion.status_code, 200)
         self.assertEqual({item["sucursal"] for item in composicion.context["detail"]["items"]}, {self.centro, self.sur})
         self.assertContains(composicion, "Centro y Sur")
+
+
+# --- Etapa 2: efectivo consolidado (cajas + Tesoreria, sin duplicar) ----------
+
+from cashops.models import MovimientoCaja  # noqa: E402
+from cashops.services import register_cash_income  # noqa: E402
+from treasury.efectivo_consolidado import (  # noqa: E402
+    CAJA_SUCURSAL,
+    EGRESO,
+    INGRESO,
+    TESORERIA,
+    leer_efectivo_consolidado,
+    totales_efectivo_consolidado,
+)
+
+
+class EfectivoConsolidadoTests(VariasSucursalesBase):
+    """Octubre de ARMADI. Cajas: ingreso 1.000 y gasto 80 en Centro. Tesoreria:
+    aporte 100.000, pago de factura 300 (Centro), egresos 120 (Norte) y 45 (Sur)."""
+
+    def setUp(self):
+        super().setUp()
+        register_cash_income(caja=self.caja, monto=Decimal("1000.00"), categoria="Ventas", actor=self.operator)
+
+    def totales(self, **alcance):
+        alcance.setdefault("empresa_ids", [self.armadi.pk])
+        return totales_efectivo_consolidado(date_from=DESDE, date_to=HASTA, **alcance)
+
+    def leer(self, **alcance):
+        alcance.setdefault("empresa_ids", [self.armadi.pk])
+        return leer_efectivo_consolidado(date_from=DESDE, date_to=HASTA, **alcance)
+
+    def test_suma_cajas_y_tesoreria(self):
+        totales = self.totales()
+        self.assertEqual(totales["ingresos_cajas"], Decimal("1000.00"))
+        self.assertEqual(totales["ingresos_tesoreria"], Decimal("100000.00"))
+        self.assertEqual(totales["egresos_cajas"], Decimal("80.00"))
+        self.assertEqual(totales["egresos_tesoreria"], Decimal("465.00"))
+        self.assertEqual(totales["ingresos"], Decimal("101000.00"))
+        self.assertEqual(totales["egresos"], Decimal("545.00"))
+        self.assertEqual(totales["neto"], Decimal("100455.00"))
+
+    def test_lo_que_la_caja_entrega_a_la_caja_fuerte_no_se_cuenta_dos_veces(self):
+        antes = self.totales()
+        register_central_cash_movement(
+            empresa=self.armadi,
+            tipo=MovimientoCajaCentral.Tipo.INGRESO_CAJA,
+            monto=Decimal("920.00"),
+            concepto="Cierre de caja Centro",
+            fecha=date(2026, 10, 7),
+            sucursal_origen=self.centro,
+            actor=self.admin,
+        )
+        self.assertEqual(self.totales(), antes)
+        # El saldo de la caja fuerte si lo recibe: es otra lectura.
+        saldo = build_financial_period_snapshot(date_from=DESDE, date_to=HASTA, empresa_ids=[self.armadi.pk])
+        self.assertEqual(saldo["central_cash_total"], Decimal("100000.00") - Decimal("465.00") + Decimal("920.00"))
+
+    def test_depositos_y_retiros_del_banco_si_cuentan(self):
+        antes = self.totales()
+        for tipo, monto in (
+            (MovimientoCajaCentral.Tipo.DEPOSITO_BANCO, "5000.00"),
+            (MovimientoCajaCentral.Tipo.RETIRO_BANCO, "700.00"),
+        ):
+            register_central_cash_movement(
+                empresa=self.armadi, tipo=tipo, monto=Decimal(monto), concepto="Banco", fecha=date(2026, 10, 9), actor=self.admin
+            )
+        despues = self.totales()
+        self.assertEqual(despues["egresos"] - antes["egresos"], Decimal("5000.00"))
+        self.assertEqual(despues["ingresos"] - antes["ingresos"], Decimal("700.00"))
+
+    def test_las_transferencias_entre_cajas_no_son_ingreso_ni_egreso(self):
+        antes = self.totales()
+        MovimientoCaja.objects.create(
+            caja=self.caja,
+            tipo=MovimientoCaja.Tipo.TRANSFERENCIA_SALIDA,
+            sentido=MovimientoCaja.Sentido.EGRESO,
+            monto=Decimal("250.00"),
+            impacta_saldo_caja=True,
+            creado_por=self.operator,
+        )
+        self.assertEqual(self.totales(), antes)
+
+    def test_la_transferencia_entre_locales_cuenta_solo_al_mirar_un_local(self):
+        MovimientoCaja.objects.create(
+            caja=self.caja,
+            tipo=MovimientoCaja.Tipo.TRANSFERENCIA_SUCURSAL_SALIDA,
+            sentido=MovimientoCaja.Sentido.EGRESO,
+            monto=Decimal("400.00"),
+            impacta_saldo_caja=True,
+            creado_por=self.operator,
+        )
+        self.assertEqual(self.totales()["egresos_cajas"], Decimal("80.00"))
+        self.assertEqual(self.totales(sucursales=[self.centro])["egresos_cajas"], Decimal("480.00"))
+
+    def test_por_sucursal_el_pago_de_factura_va_al_local_de_la_factura(self):
+        centro = self.totales(sucursales=[self.centro])
+        # Pago de la factura de Centro (300) + gasto de su caja (80); el aporte es de la empresa.
+        self.assertEqual(centro["egresos"], Decimal("380.00"))
+        self.assertEqual(centro["ingresos"], Decimal("1000.00"))
+        dos = self.totales(sucursales=[self.centro, self.norte])
+        self.assertEqual(dos["egresos"], Decimal("500.00"))
+
+    def test_la_lista_coincide_con_los_totales(self):
+        lectura = self.leer()
+        self.assertEqual(lectura["total_ingresos"], lectura["totales"]["ingresos"])
+        self.assertEqual(lectura["total_egresos"], lectura["totales"]["egresos"])
+        por_origen = {fila["origen"]: fila for fila in lectura["por_origen"]}
+        self.assertEqual(por_origen["Caja de sucursal"]["egresos"], Decimal("80.00"))
+        self.assertEqual(por_origen["Tesorería"]["egresos"], Decimal("465.00"))
+        pago = next(m for m in lectura["movimientos"] if m.cuenta_por_pagar_id == self.factura.pk)
+        self.assertEqual((pago.origen, pago.sentido, pago.sucursal), (TESORERIA, EGRESO, self.centro))
+        self.assertEqual(pago.tercero, "Pare Carrito")
+        self.assertEqual(pago.comprobante, "A-0001")
+        self.assertEqual(pago.rubro, self.verdura)
+        gasto = next(m for m in lectura["movimientos"] if m.origen == CAJA_SUCURSAL and m.sentido == EGRESO)
+        self.assertEqual((gasto.importe, gasto.caja_id), (Decimal("80.00"), self.caja.pk))
+        # Lo que no es un gasto se agrupa por su clase, no bajo "Sin rubro".
+        rubros = {fila["rubro"]: fila for fila in lectura["por_rubro"]}
+        self.assertEqual(rubros["Cobro en efectivo"]["ingresos"], Decimal("1000.00"))
+        self.assertEqual(rubros["Personal"]["egresos"], Decimal("165.00"))
+        self.assertNotIn("Sin rubro", rubros)
+
+    def test_el_filtro_de_sentido_acota_la_lista_y_no_los_totales(self):
+        ingresos = self.leer(sentido=INGRESO)
+        self.assertTrue(all(m.sentido == INGRESO for m in ingresos["movimientos"]))
+        self.assertEqual(ingresos["total_egresos"], Decimal("0.00"))
+        self.assertEqual(ingresos["totales"]["egresos"], Decimal("545.00"))
+
+    def test_otra_empresa_no_se_mezcla(self):
+        mapogo = self.totales(empresa_ids=[self.mapogo.pk])
+        self.assertEqual(mapogo["egresos"], Decimal("999.00"))
+        self.assertEqual(mapogo["ingresos"], Decimal("100000.00"))
+
+    def test_la_pantalla_de_percibido_y_su_composicion_dan_lo_mismo(self):
+        self.client.force_login(self.admin)
+        session = self.client.session
+        session["empresa_ids"] = [self.armadi.pk]
+        session.save()
+        periodo = {"fecha_desde": DESDE.isoformat(), "fecha_hasta": HASTA.isoformat()}
+
+        percibido = self.client.get(reverse("treasury:gerencial"), {**periodo, "vista": "percibido"})
+        self.assertEqual(percibido.context["efectivo"]["egresos"], Decimal("545.00"))
+        self.assertContains(percibido, "Cajas de sucursales + Tesorería")
+
+        composicion = self.client.get(reverse("treasury:composicion_efectivo"), {**periodo, "sentido": "egreso"})
+        self.assertEqual(composicion.status_code, 200)
+        self.assertEqual(composicion.context["lectura"]["total_egresos"], Decimal("545.00"))
+        self.assertContains(composicion, "Composición de Caja egresos")
+        self.assertContains(composicion, "Pare Carrito")
+        self.assertContains(composicion, reverse("treasury:egresos_efectivo"))
+
+    def test_el_cajero_no_ve_la_composicion(self):
+        self.client.force_login(self.operator)
+        self.assertEqual(self.client.get(reverse("treasury:composicion_efectivo")).status_code, 403)
+
+
+class MovimientosBancariosVariasSucursalesTests(VariasSucursalesBase):
+    def test_el_listado_de_banco_acepta_varias_sucursales(self):
+        cuenta = create_bank_account(
+            nombre="Cuenta ARMADI", banco="Macro", tipo_cuenta="CC", numero_cuenta="222", empresa=self.armadi, actor=self.admin
+        )
+        for sucursal, monto in ((self.centro, "10.00"), (self.norte, "20.00"), (self.sur, "40.00")):
+            create_bank_movement(
+                cuenta_bancaria=cuenta,
+                tipo=MovimientoBancario.Tipo.DEBITO,
+                clase=MovimientoBancario.Clase.OTRO_EGRESO,
+                fecha=date(2026, 10, 12),
+                monto=Decimal(monto),
+                concepto=f"Debito {sucursal.nombre}",
+                rubro_operativo=self.personal,
+                sucursal_gasto=sucursal,
+                periodo_pago=DESDE,
+                actor=self.admin,
+            )
+        self.client.force_login(self.admin)
+        response = self.client.get(
+            reverse("treasury:bank_movements_list"),
+            {"tipo": "DEBITO", "fecha_desde": DESDE.isoformat(), "fecha_hasta": HASTA.isoformat(), "sucursal": [self.centro.pk, self.sur.pk]},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Debito Centro")
+        self.assertContains(response, "Debito Sur")
+        self.assertNotContains(response, "Debito Norte")
+        self.assertContains(response, "Sucursales: Centro y Sur")
