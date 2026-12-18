@@ -19,7 +19,7 @@
           {% for suc in sucursales %}
             <a class="button {% if selected_sucursal.pk == suc.pk %}button-primary{% else %}button-secondary{% endif %}" href="{% url 'treasury:analisis' %}?sucursal={{ suc.pk|unlocalize }}&fecha_desde={{ snapshot.date_from|date:'Y-m-d' }}&fecha_hasta={{ snapshot.date_to|date:'Y-m-d' }}">{{ suc.codigo }}</a>
           {% endfor %}
-          <a class="button-secondary" href="{{ gerencial_url }}">Volver a la lectura gerencial</a>
+          <a class="button-secondary" href="{{ gerencial_url }}">Volver a Devengado y Percibido</a>
           <a class="button-secondary" href="{{ cashops_dashboard_url }}">Operacion de Caja</a>
         </div>
       </div>

@@ -1,13 +1,13 @@
 # Context
 
-Last updated: 2026-12-16
+Last updated: 2026-12-18
 
 ## Current Session
 
 ### Lectura gerencial, etapa 2: varias sucursales, efectivo consolidado, composiciones y libro (2026-12-16)
 
 - Completa el pedido de la administracion (PDF 12/2026). Todo es lectura: no hay migraciones ni
-  reglas nuevas de escritura. En `staging`; a `main` cuando lo indique Mateo.
+  reglas nuevas de escritura. En `main` desde el 18/12/2026 (las dos etapas juntas).
 - Varias sucursales: `build_financial_period_snapshot`, `build_economic_period_snapshot`,
   `build_economic_rubro_detail`, `scope_central_cash_movements`, `_central_cash_balance_until` e
   `_internal_sales` aceptan `sucursales=` (lista) ademas de `sucursal=`. El filtro compartido
@@ -61,8 +61,13 @@ Last updated: 2026-12-16
 - Supuestos CERRADOS con la administracion (16/12): el descubierto resta del Total de
   disponibilidades; el pendiente de acreditacion es el del mes en curso, al momento de la
   consulta; los depositos y retiros de banco van aparte (ver Efectivo consolidado).
-- Pendiente: capturas nuevas de la guia de tesoreria (`/docs/`) y la novedad en
-  `ayuda/novedades.py` al pasar a main.
+- Manual (18/12): la guia de tesoreria (`/docs/`, seccion 3 "El Inicio, Devengado y Percibido")
+  tiene capturas de Inicio, Devengado, Percibido, composicion de gastos, Analisis y libro de
+  Tesoreria. Salen de `C:/tmp/gerayse-demo/shots-gerencial.json` (apunta al puerto 8772, octubre
+  2026 de la demo) y se pasan a WebP como las demas. La portada de `/docs/` muestra Devengado
+  en lugar del tablero viejo. Dos novedades en `ayuda/novedades.py`. "Lectura gerencial" es
+  nombre interno: en pantalla y en la guia se dice "Devengado y Percibido".
+- No se probo con un mes real antes de subir a main: se verifico con la demo.
 - Tests: `treasury.tests_lectura_gerencial` (60) y `treasury.tests_venta_interna` (+6).
 
 ### Lectura gerencial, etapa 1: Inicio, Devengado/Percibido y Tesoreria (2026-12-16)

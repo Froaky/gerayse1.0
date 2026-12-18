@@ -49,8 +49,33 @@ CAPTURAS = {
         ),
         Captura(
             "tesoreria-tablero",
-            "Tablero financiero: caja fuerte, banco, total consolidado, pendiente de acreditación, deuda pendiente y compromisos que vencen en los próximos días.",
-            1600, 816,
+            "Análisis administrativo: el filtro de sucursales y fechas y las tarjetas de caja fuerte, banco, total consolidado, pendiente de acreditación, deuda pendiente y deuda por urgencia.",
+            1600, 963,
+        ),
+        Captura(
+            "tesoreria-inicio",
+            "Inicio de tesorería, Disponibilidades a la fecha: cuatro tarjetas con caja fuerte, banco, total de disponibilidades y pendiente de acreditación.",
+            1600, 356,
+        ),
+        Captura(
+            "tesoreria-devengado",
+            "Devengado y Percibido en la pestaña Devengado: filtro de sucursales y fechas, y los cuadros de ventas, gastos, deuda pendiente sin pagar y margen estimado, cada uno con Ver composición.",
+            1600, 826,
+        ),
+        Captura(
+            "tesoreria-percibido",
+            "Percibido: Caja ingresos, Caja egresos y Caja neto, el renglón de depósitos y retiros del banco, y Créditos, Débitos y Banco neto.",
+            1600, 715,
+        ),
+        Captura(
+            "tesoreria-composicion",
+            "Composición de los gastos, comprobante por comprobante: fecha, sucursal, concepto, rubro, proveedor, importe, estado y fecha de pago, origen de los fondos y medio de pago.",
+            1600, 584,
+        ),
+        Captura(
+            "tesoreria-libro",
+            "Ingresos y egresos de caja fuerte: totales del período y el libro con fecha, sucursal, concepto, ingresos, egresos y saldo acumulado.",
+            1600, 953,
         ),
         Captura(
             "tesoreria-deudas",

@@ -53,6 +53,29 @@ class Novedad:
 # De la más nueva a la más vieja.
 NOVEDADES = [
     Novedad(
+        date(2026, 12, 18),
+        "tesoreria",
+        "Nuevo Inicio de tesorería, Devengado y Percibido",
+        "Al entrar ves las Disponibilidades a la fecha: caja fuerte, banco, el total y lo "
+        "pendiente de acreditación. En Devengado y Percibido tenés, en cuadros, las ventas, los "
+        "gastos, la deuda pendiente y el margen del período, y lo que se movió de verdad en "
+        "caja y en banco. Podés tildar varias sucursales a la vez. El tablero de siempre sigue "
+        "en Ver análisis completo.",
+        "tesoreria-administracion",
+        "inicio",
+    ),
+    Novedad(
+        date(2026, 12, 18),
+        "tesoreria",
+        "Ver composición de cada número y libro de Tesorería",
+        "Cada cuadro de Devengado y Percibido tiene Ver composición, que abre el detalle "
+        "renglón por renglón: fecha, sucursal, concepto, rubro, proveedor, importe, estado del "
+        "pago, de dónde salió la plata y comprobante. La pantalla Tesorería suma el libro de "
+        "ingresos y egresos de la caja fuerte, con el saldo acumulado.",
+        "tesoreria-administracion",
+        "inicio",
+    ),
+    Novedad(
         date(2026, 12, 11),
         "tesoreria",
         "Modificar rubro desde la composición",

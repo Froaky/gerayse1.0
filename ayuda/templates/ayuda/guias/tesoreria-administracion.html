@@ -25,7 +25,7 @@
         <ol>
           <li><a href="#recorrido">El recorrido de la plata</a></li>
           <li><a href="#permisos">Permisos, empresas y menú</a></li>
-          <li><a href="#inicio">El Inicio y la lectura gerencial</a></li>
+          <li><a href="#inicio">El Inicio, Devengado y Percibido</a></li>
           <li><a href="#cajas">Las cajas de los locales</a></li>
           <li><a href="#proveedores">Proveedores y categorías</a></li>
           <li><a href="#deudas">Deudas y facturas</a></li>
@@ -112,7 +112,7 @@
     </section>
 
     <section id="inicio">
-      <h2><span class="n">3</span>El Inicio y la lectura gerencial</h2>
+      <h2><span class="n">3</span>El Inicio, Devengado y Percibido</h2>
       <p>Al entrar a Gerayse caés en <b>Inicio</b>: «Disponibilidades a la fecha». Son cuatro números de las empresas que tenés seleccionadas, sin elegir fechas ni locales, que se actualizan solos con cada movimiento.</p>
       <div class="tabla-scroll">
         <table>
@@ -125,6 +125,7 @@
           </tbody>
         </table>
       </div>
+      {% captura "tesoreria-inicio" "El Inicio: las disponibilidades a la fecha." %}
       <div class="nota nota--gris"><span class="nota__titulo">La caja fuerte no se muestra en negativo</span><p>Si una empresa gastó más efectivo del que tenía (porque la otra se lo prestó), vas a ver <b>Caja fuerte $ 0</b> y al lado <b>Efectivo erogado descubierto</b> con el importe en negativo. Mirando las dos empresas juntas, el préstamo se compensa solo. En el libro de la caja fuerte el saldo sigue siendo el real.</p></div>
 
       <h3>Devengado y Percibido</h3>
@@ -141,13 +142,16 @@
           </tbody>
         </table>
       </div>
+      {% captura "tesoreria-devengado" "Devengado de un mes: ventas, gastos, deuda pendiente y margen, con la barra de gastos y rentabilidad." %}
       <p>Las ventas internas entre locales propios (lo que la panadería les factura a las cafeterías, por ejemplo) <b>no se cuentan</b> cuando los dos locales están en la consulta: se quitan de las ventas y de los gastos por igual, así que el margen en pesos no cambia. La pantalla te avisa cuánto quitó.</p>
       <p><b>Percibido (Situación financiera)</b> es la plata que se movió de verdad:</p>
       <ul>
         <li><b>Efectivo</b>: Caja ingresos, Caja egresos y Caja neto. Suma las cajas de las sucursales y la caja fuerte, sin contar dos veces lo que una caja le entrega a la caja fuerte al cerrar. Los depósitos y retiros del banco no se cuentan como egreso ni como ingreso, porque es plata que cambia de lugar: van en un renglón aparte, y Caja neto sí los incluye, así coincide con el arqueo.</li>
         <li><b>Banco</b>: Créditos, Débitos y Banco neto de las cuentas bancarias.</li>
       </ul>
+      {% captura "tesoreria-percibido" "Percibido de un mes: efectivo y banco, con los depósitos al banco en un renglón aparte." %}
       <p>Cada cuadro tiene <span class="boton boton--borde">Ver composición</span>, que abre el detalle de ese número, uno por uno: fecha, sucursal, concepto, rubro, proveedor, importe, estado y fecha de pago, de dónde salió la plata, medio de pago y comprobante, con subtotales. El total de la lista es siempre el del cuadro. Los de Banco te llevan a los movimientos bancarios ya filtrados.</p>
+      {% captura "tesoreria-composicion" "Ver composición de los gastos: un renglón por comprobante." %}
 
       <h3>Análisis administrativo</h3>
       <p>Desde <b>Ver composición</b> del Margen llegás al «Análisis administrativo», el detalle completo de siempre: los saldos, la deuda por urgencia, las acreditaciones, los saldos de cada cuenta y el resultado rubro por rubro.</p>
@@ -168,6 +172,7 @@
         <li><b>Accesos rápidos</b>: Disponibilidades, Efectivo Central, Deudas, Pagos, Movimientos, <b>Compromisos especiales</b>, Efectivo y Proveedores.</li>
         <li><b>Ingresos y egresos de caja fuerte</b>: el libro, movimiento por movimiento, con sucursal, concepto, rubro, proveedor, ingresos, egresos y <b>saldo acumulado</b>, y los totales de ingresos, egresos y neto. Lo filtrás por fechas y por una o varias sucursales. Para cargar o anular un movimiento seguís yendo a <a href="#caja-fuerte">Efectivo central</a>.</li>
       </ul>
+      {% captura "tesoreria-libro" "El libro de la caja fuerte en la pantalla Tesorería, con el saldo acumulado." %}
     </section>
 
     <section id="cajas">
