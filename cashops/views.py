@@ -810,7 +810,7 @@ def closed_box_movement_edit_view(request, movement_id: int):
                 actor=request.user,
             )
         except ValidationError as exc:
-            form.add_error(None, exc)
+            _apply_validation_error(form, exc)
         else:
             messages.success(request, f"Caja #{movement.caja_id}: movimiento #{movement.id} editado correctamente.")
             if _is_htmx(request):
@@ -876,7 +876,7 @@ def box_debt_delete_view(request, debt_id: int):
                 actor=request.user,
             )
         except ValidationError as exc:
-            form.add_error(None, exc)
+            _apply_validation_error(form, exc)
         else:
             messages.success(request, f"Caja #{debt.caja_origen_id}: gasto como deuda #{debt.id} eliminado correctamente.")
             if _is_htmx(request):
@@ -917,7 +917,7 @@ def box_movement_delete_view(request, movement_id: int):
                 actor=request.user,
             )
         except ValidationError as exc:
-            form.add_error(None, exc)
+            _apply_validation_error(form, exc)
         else:
             messages.success(request, f"Caja #{movement.caja_id}: carga #{movement.id} eliminada correctamente.")
             if _is_htmx(request):
@@ -2357,7 +2357,7 @@ def box_reject_view(request, box_id: int):
         try:
             reject_box_cash(caja=box, motivo=form.cleaned_data["motivo"], actor=request.user)
         except ValidationError as exc:
-            form.add_error(None, exc)
+            _apply_validation_error(form, exc)
         except IntegrityError:
             # Carrera perdida contra una apertura simultanea del mismo cajero:
             # mismo texto humano que el guard, nunca el error crudo.

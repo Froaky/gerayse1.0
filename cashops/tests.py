@@ -3581,6 +3581,30 @@ class EP13CashValidationViewTests(CashopsTestCase):
         self.pending_box.refresh_from_db()
         self.assertEqual(self.pending_box.validacion_estado, Caja.ValidacionEstado.RECHAZADA)
 
+    def test_reject_shows_notice_when_cashier_has_another_open_box(self):
+        # Caso real del 22/12/2026: el cajero ya habia abierto otra caja para
+        # el mismo turno, sucursal y fecha. El rechazo no puede devolverle esta
+        # abierta; la pantalla tiene que decirlo, no romper con un 500.
+        open_box(
+            user=self.operator,
+            turno=self.turno_a,
+            sucursal=self.branch_a,
+            fecha_operativa=self.fecha_op,
+            monto_inicial=Decimal("0.00"),
+            actor=self.operator,
+        )
+        self.client.force_login(self.admin)
+        url = reverse("cashops:box_reject", args=[self.pending_box.pk])
+
+        response = self.client.post(url, {"motivo": "No coincide el efectivo entregado"})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "ya tiene otra caja abierta para ese turno, sucursal y fecha")
+        self.pending_box.refresh_from_db()
+        self.assertEqual(self.pending_box.estado, Caja.Estado.CERRADA)
+        self.assertEqual(self.pending_box.validacion_estado, Caja.ValidacionEstado.PENDIENTE)
+        self.assertFalse(CajaValidacion.objects.filter(caja=self.pending_box).exists())
+
     def test_nav_shows_validaciones_only_with_permission(self):
         self.client.force_login(self.admin)
         admin_page = self.client.get(reverse("cashops:box_tracking"))
@@ -4381,6 +4405,22 @@ class EP13BoxExpenseDebtTests(CashopsTestCase):
         )
 
         self.assertEqual(response.status_code, 403)
+
+    def test_box_debt_delete_view_shows_notice_when_already_annulled(self):
+        # El aviso viene con clave "deuda", que el formulario no tiene como
+        # campo: tiene que mostrarse arriba, no romper con un 500.
+        self._grant_movement_delete(self.cajero)
+        deuda = self._register_debt()
+        annul_box_originated_debt(deuda=deuda, motivo="Cargada de mas", actor=self.cajero)
+        self.client.force_login(self.cajero)
+
+        response = self.client.post(
+            reverse("cashops:box_debt_delete", args=[deuda.pk]),
+            {"motivo": "Cargada de mas"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "La deuda ya fue anulada.", status_code=400)
 
     def test_box_detail_shows_debt_delete_action_only_with_permission(self):
         deuda = self._register_debt()
